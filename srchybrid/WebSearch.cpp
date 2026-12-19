@@ -7,6 +7,7 @@
 #include "emule.h"
 #include "WebSearch.h"
 #include "WebDownload.h"
+#include "PegasoLink.h"
 #include "ED2KLink.h"
 #include "DownloadQueue.h"
 #include "TorrentQueue.h"
@@ -125,21 +126,11 @@ namespace
 		return CString(OptUtf8ToStr(s));
 	}
 
-	// the address of a .torrent file, as opposed to the one of any other file
+	// the address of a .torrent file, as opposed to the one of any other file: PegasoLink
+	// keeps the one answer for the whole program
 	bool IsTorrentAddress(const CString &sUrl)
 	{
-		CString sPath(sUrl);
-		const int iCut = sPath.FindOneOf(_T("?#"));
-		if (iCut >= 0)
-			sPath.Truncate(iCut);
-		if (sPath.Right(8).CompareNoCase(_T(".torrent")) == 0)
-			return true;
-		// ".../download.php?file=name.torrent" is one as well
-		CString sWhole(sUrl);
-		const int iFragment = sWhole.Find(_T('#'));
-		if (iFragment >= 0)
-			sWhole.Truncate(iFragment);
-		return sWhole.Right(8).CompareNoCase(_T(".torrent")) == 0;
+		return PegasoIsTorrentAddress(sUrl);
 	}
 
 	CString ProfileKey(int i, LPCTSTR pszWhat)

@@ -189,6 +189,19 @@ struct CTorrentEngine::Impl
 	std::vector<STorrentPiece> pieces;	// read back, waiting for PollPieces()
 	std::vector<STorrentEvent> held;	// what happened while RenameFile() was waiting, for the next Poll()
 	std::set<std::string> released;	// paused torrents which have closed their files
+	std::set<std::string> wasComplete;	// torrents whose resume data said they had everything
+
+	// The piece map of a torrent, for the progress bar. Reading it means walking every piece
+	// of the torrent and asking for every piece priority, which for a torrent of many
+	// thousands of pieces is not something to do once a second: it is kept until the number of
+	// pieces which are there changes, or until the wanted files do.
+	struct SPieceMap
+	{
+		int pieces = -1;
+		std::vector<std::pair<int64_t, int64_t> > gaps;
+		int64_t mapSize = 0;
+	};
+	std::map<std::string, SPieceMap> maps;
 
 	// Name of a torrent; libtorrent 2.1 alerts do not carry it any more.
 	std::string NameOf(const lt::torrent_handle &h)
@@ -331,6 +344,8 @@ struct CTorrentEngine::Impl
 			push(TE_ERROR, IdOf(p->handle), NameOf(p->handle), p->error.message());
 		} else if (auto *p = lt::alert_cast<lt::torrent_removed_alert>(a)) {
 			const std::string id(Hex(p->info_hashes.get_best()));
+			maps.erase(id);
+			wasComplete.erase(id);
 			::DeleteFileW(ResumePath(id).c_str());
 			const auto it = names.find(id);
 			push(TE_REMOVED, id, it != names.end() ? it->second : id, std::string());
@@ -463,6 +478,14 @@ bool CTorrentEngine::Start(const STorrentSettings &settings, std::wstring &error
 				continue;
 			if (atp.save_path.empty())
 				atp.save_path = ToUtf8(m->settings.savePath);
+			// Was it complete when Pegaso was last closed? If the check which follows finds
+			// that it is not any more, something outside Pegaso took its files, and fetching
+			// them again is not for the program to decide on its own.
+			if ((atp.flags & lt::torrent_flags::seed_mode)
+				|| (!atp.have_pieces.empty() && atp.have_pieces.count() == atp.have_pieces.size()))
+			{
+				m->wasComplete.insert(Hex(atp.info_hashes.get_best()));
+			}
 			m->ses->async_add_torrent(std::move(atp));
 		} while (::FindNextFileW(hFind, &fd));
 		::FindClose(hFind);
@@ -666,6 +689,11 @@ bool CTorrentEngine::IsReleased(const std::string &id) const
 	return m->released.count(id) != 0;
 }
 
+bool CTorrentEngine::WasCompleteAtLoad(const std::string &id) const
+{
+	return m->wasComplete.count(id) != 0;
+}
+
 void CTorrentEngine::Resume(const std::string &id)
 {
 	m->released.erase(id);
@@ -753,6 +781,7 @@ std::vector<STorrentFile> CTorrentEngine::GetFiles(const std::string &id)
 
 void CTorrentEngine::SetFilesWanted(const std::string &id, const std::vector<std::pair<int, bool> > &wanted)
 {
+	m->maps.erase(id);	// the piece map covers the wanted pieces only: it has to be read again
 	const lt::torrent_handle h = m->Find(id);
 	if (!h.is_valid())
 		return;
@@ -879,26 +908,35 @@ std::vector<STorrentStatus> CTorrentEngine::GetStatus()
 		s.finished = st.has_metadata && (st.is_finished || st.is_seeding);
 		s.uploaded = st.all_time_upload;
 		s.piecesDone = st.num_pieces;
-		// the piece map, for the progress bar
-		if (st.has_metadata && !s.finished && !st.pieces.empty()) {
-			const std::shared_ptr<const lt::torrent_info> ti = h.torrent_file();
-			if (ti && ti->num_pieces() == st.pieces.size()) {
-				const std::vector<lt::download_priority_t> prio = h.get_piece_priorities();
-				int64_t pos = 0;
-				for (int i = 0; i < ti->num_pieces(); ++i) {
-					if ((size_t)i < prio.size() && prio[(size_t)i] == lt::dont_download)
-						continue;
-					const int64_t len = ti->piece_size(lt::piece_index_t(i));
-					if (!st.pieces.get_bit(lt::piece_index_t(i))) {
-						if (!s.gaps.empty() && s.gaps.back().second == pos)
-							s.gaps.back().second = pos + len;
-						else
-							s.gaps.emplace_back(pos, pos + len);
+		// The piece map, for the progress bar. Not while the files are being checked: the
+		// pieces change with every tick there and the bar would be redrawn from a full walk of
+		// the torrent every second, for a progress which is not a download anyway.
+		if (st.has_metadata && !s.finished && !st.pieces.empty() && s.state != TS_CHECKING) {
+			Impl::SPieceMap &cached = m->maps[s.id];
+			if (cached.pieces != s.piecesDone) {
+				const std::shared_ptr<const lt::torrent_info> ti = h.torrent_file();
+				if (ti && ti->num_pieces() == st.pieces.size()) {
+					const std::vector<lt::download_priority_t> prio = h.get_piece_priorities();
+					cached.gaps.clear();
+					int64_t pos = 0;
+					for (int i = 0; i < ti->num_pieces(); ++i) {
+						if ((size_t)i < prio.size() && prio[(size_t)i] == lt::dont_download)
+							continue;
+						const int64_t len = ti->piece_size(lt::piece_index_t(i));
+						if (!st.pieces.get_bit(lt::piece_index_t(i))) {
+							if (!cached.gaps.empty() && cached.gaps.back().second == pos)
+								cached.gaps.back().second = pos + len;
+							else
+								cached.gaps.emplace_back(pos, pos + len);
+						}
+						pos += len;
 					}
-					pos += len;
+					cached.mapSize = pos;
+					cached.pieces = s.piecesDone;
 				}
-				s.mapSize = pos;
 			}
+			s.gaps = cached.gaps;
+			s.mapSize = cached.mapSize;
 		}
 		out.push_back(std::move(s));
 	}

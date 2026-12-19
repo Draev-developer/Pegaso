@@ -31,6 +31,7 @@ static char THIS_FILE[] = __FILE__;
 
 
 #include "PegasoStrings.h"
+#include "PegasoLink.h"
 
 #define	PREF_INI_SECTION	_T("DirectDownloadDlg")
 
@@ -48,21 +49,15 @@ CDirectDownloadDlg::CDirectDownloadDlg(CWnd *pParent /*=NULL*/)
 {
 }
 
+// Pegaso: the links in a piece of text (the clipboard, the field of the top bar), one per
+// line. PegasoLink decides what counts as a link and what is merely an address of a page.
 CString CDirectDownloadDlg::ExtractLinks(const CString &sText)
 {
+	CStringArray aLinks;
+	PegasoFindLinks(sText, aLinks);
 	CString sOut;
-	if (sText.GetLength() > 64 * 1024)	// not a list of links somebody copied
-		return sOut;
-	for (int iPos = 0; iPos >= 0;) {
-		const CString &sToken(sText.Tokenize(_T(" \t\r\n"), iPos));
-		if (sToken.IsEmpty())
-			break;
-		const bool bLink = _tcsnicmp(sToken, _T("ed2k://|file|"), 13) == 0
-			|| (_tcsnicmp(sToken, _T("magnet:?"), 8) == 0 && CTorrentQueue::IsTorrentLink(sToken))
-			|| CWebDownloadQueue::LooksLikeFileUrl(sToken);
-		if (bLink && (_T("\r\n") + sOut).Find(_T("\r\n") + sToken + _T("\r\n")) < 0)
-			sOut += sToken + _T("\r\n");
-	}
+	for (INT_PTR i = 0; i < aLinks.GetCount(); ++i)
+		sOut += aLinks[i] + _T("\r\n");
 	return sOut;
 }
 
@@ -108,6 +103,36 @@ void CDirectDownloadDlg::DoDataExchange(CDataExchange *pDX)
 void CDirectDownloadDlg::UpdateControls()
 {
 	GetDlgItem(IDOK)->EnableWindow(GetDlgItem(IDC_ELINK)->GetWindowTextLength() > 0);
+
+	// Pegaso: what Pegaso makes of what is in the box, while it is being written or pasted,
+	// in place of the hint. The reason of each line which is not a link is told on "Download".
+	CString sText;
+	GetDlgItemText(IDC_ELINK, sText);
+	if (sText.Trim().IsEmpty()) {
+		SetDlgItemText(IDC_FSTATIC2, GetPegasoString(PS_ADD_LINKS_HINT));
+		return;
+	}
+	int iGood = 0, iBad = 0;
+	for (int iPos = 0; iPos >= 0;) {
+		const CString sLine(sText.Tokenize(_T("\r\n"), iPos));
+		if (sLine.IsEmpty())
+			continue;
+		CStringArray aLinks;
+		PegasoLinksOfLine(sLine, aLinks);
+		for (INT_PTR i = 0; i < aLinks.GetCount(); ++i) {
+			CString sWhy;
+			if (PegasoLinkIsDownload(PegasoClassifyLink(aLinks[i], sWhy)))
+				++iGood;
+			else
+				++iBad;
+		}
+	}
+	CString sSummary;
+	if (iBad == 0)
+		sSummary.Format(GetPegasoString(PS_LK_FOUND), iGood);
+	else
+		sSummary.Format(GetPegasoString(PS_LK_FOUND_BAD), iGood, iBad);
+	SetDlgItemText(IDC_FSTATIC2, sSummary);
 }
 
 void CDirectDownloadDlg::OnEnUpdateElink()
@@ -126,44 +151,61 @@ void CDirectDownloadDlg::OnEnKillfocusElink()
 	}
 }
 
+// Pegaso: every line is tried, and what could not be used is said in one go and left in the
+// window - a bad link in the middle no longer throws away the ones below it.
 void CDirectDownloadDlg::OnOK()
 {
+	const int MAX_SHOWN = 10;
 	CString strLinks;
 	GetDlgItemText(IDC_ELINK, strLinks);
+	const int cat = thePrefs.GetCatCount() ? m_cattabs.GetCurSel() : 0;
 
+	int iAdded = 0, iFailed = 0;
+	CString sProblems, sLeft;
 	for (int iPos = 0; iPos >= 0;) {
-		const CString &sToken(strLinks.Tokenize(_T(" \t\r\n"), iPos)); //tokenize by whitespace
-		if (sToken.IsEmpty())
-			break;
-		if (theTorrents.AddLink(sToken))	// Pegaso: magnet link of a torrent
+		const CString sLine(strLinks.Tokenize(_T("\r\n"), iPos));
+		if (sLine.IsEmpty())
 			continue;
-		if (CWebDownloadQueue::IsWebUrl(sToken)) {	// Pegaso: web address instead of an ed2k link
-			theWebDownloads.AddUrl(sToken, thePrefs.GetCatCount() ? m_cattabs.GetCurSel() : 0);
-			continue;
-		}
-		bool bSlash = (sToken[sToken.GetLength() - 1] == _T('/'));
-		CED2KLink *pLink = NULL;
-		try {
-			pLink = CED2KLink::CreateLinkFromUrl(bSlash ? sToken : sToken + _T('/'));
-			if (pLink) {
-				if (pLink->GetKind() != CED2KLink::kFile)
-					throwCStr(_T("bad link"));
-				theApp.downloadqueue->AddFileLinkToDownload(*pLink->GetFileLink(), thePrefs.GetCatCount() ? m_cattabs.GetCurSel() : 0);
-				delete pLink;
-				pLink = NULL;
+		CStringArray aLinks;	// a line may hold more than one link
+		PegasoLinksOfLine(sLine, aLinks);
+		bool bLineDone = true;
+		for (INT_PTR i = 0; i < aLinks.GetCount(); ++i) {
+			CString sWhy;
+			if (PegasoAddLink(aLinks[i], cat, sWhy)) {
+				++iAdded;
+				continue;
 			}
-		} catch (const CString &error) {
-			delete pLink;
-			CString sBuffer;
-			sBuffer.Format(GetResString(IDS_ERR_INVALIDLINK), (LPCTSTR)error);
-			CString strError;
-			strError.Format(GetResString(IDS_ERR_LINKERROR), (LPCTSTR)sBuffer);
-			AfxMessageBox(strError);
-			return;
+			bLineDone = false;
+			if (++iFailed <= MAX_SHOWN) {
+				CString sShown(aLinks[i]);
+				if (sShown.GetLength() > 80)
+					sShown = sShown.Left(77) + _T("...");
+				sProblems += _T("\r\n") + sShown + _T("\r\n     ") + sWhy + _T("\r\n");
+			}
 		}
+		if (!bLineDone)
+			sLeft += sLine + _T("\r\n");
 	}
 
-	CResizableDialog::OnOK();
+	if (iFailed == 0) {
+		CResizableDialog::OnOK();
+		return;
+	}
+	CString sMessage;
+	if (iAdded > 0) {
+		sMessage.Format(GetPegasoString(PS_LK_ADDED), iAdded);
+		sMessage += _T("\r\n\r\n");
+	}
+	sMessage += GetPegasoString(PS_LK_PROBLEMS);
+	sMessage += _T("\r\n") + sProblems;
+	if (iFailed > MAX_SHOWN) {
+		CString sMore;
+		sMore.Format(GetPegasoString(PS_LK_MORE), iFailed - MAX_SHOWN);
+		sMessage += _T("\r\n") + sMore;
+	}
+	SetDlgItemText(IDC_ELINK, sLeft);	// what is left can be mended or taken out
+	UpdateControls();
+	AfxMessageBox(sMessage, iAdded > 0 ? MB_ICONINFORMATION : MB_ICONEXCLAMATION);
 }
 
 BOOL CDirectDownloadDlg::OnInitDialog()

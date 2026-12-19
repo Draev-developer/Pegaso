@@ -39,6 +39,7 @@ Download the installer of the [latest release](https://github.com/Draev-develope
 
 - Requirements: 64-bit Windows 10 or 11.
 - The configuration is kept in `%LOCALAPPDATA%\Pegaso` and the downloads in the `Pegaso` folder inside Downloads. Uninstalling removes neither.
+- To update: **Tools → Look for updates**. Pegaso sees whether there is a newer version in this repository and, with your leave, downloads it, checks its fingerprint and installs it over itself without touching the settings or the downloads.
 - Each release publishes the SHA-256 fingerprint of its installer: `certutil -hashfile Pegaso-<version>-setup.exe SHA256`.
 
 ## First steps

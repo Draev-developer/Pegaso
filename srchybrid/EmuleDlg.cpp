@@ -100,6 +100,7 @@
 #include "IPFilterDlg.h"
 #include "WebServices.h"
 #include "DirectDownloadDlg.h"
+#include "PegasoLink.h"
 #include "StringConversion.h"
 #include "aichsyncthread.h"
 #include "Log.h"
@@ -945,8 +946,15 @@ void CemuleDlg::AddLogText(UINT uFlags, LPCTSTR pszText)
 		if (statusbar->m_hWnd) {
 			if (!theApp.IsClosing())
 				statusbar->SetText(pszText, SBarLog, 0);
-		} else
-			AfxMessageBox(pszText);
+		} else if (pszText != NULL && pszText[0] != _T('\0') && !theApp.IsClosing()) {
+			// Pegaso: there is no status bar to write to before the window exists or after it is
+			// gone. eMule put up a bare message box here: no title, no icon, and nothing at all
+			// in it when the line itself was empty. A box which says nothing is worse than none.
+			const UINT uType = uFlags & LOGMSGTYPEMASK;
+			if (uType != LOG_ERROR && uType != LOG_WARNING)
+				PegasoLogProblem(CString(_T("Message box: ")) + pszText);	// errors are written down already
+			::MessageBox(NULL, pszText, PEGASO_NAME, MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
+		}
 
 #if defined(_DEBUG) || defined(USE_DEBUG_DEVICE)
 	Debug(_T("%s\n"), pszText);
@@ -1258,17 +1266,16 @@ void CemuleDlg::PegasoSyncSideBar()
 }
 
 // Pegaso: Enter in the field above. Links are offered for download in the window for
-// links; anything else is a search.
+// links; a web address which is not a file goes there as well, since the engine asks the
+// server about it and looks in the page for a video. Anything else is a search.
 void CemuleDlg::PegasoSubmit(const CString &sText)
 {
-	// one ed2k link is taken whole: typed by hand its name may have blanks, where the search for
-	// links in a text - and the window for links - would cut it
-	CString sLinks;
-	if (sText.Find(_T('\n')) < 0 && _tcsnicmp(sText, _T("ed2k://|"), 8) == 0) {
-		sLinks = sText;
-		sLinks.Replace(_T(" "), _T("%20"));
-	} else
-		sLinks = CDirectDownloadDlg::ExtractLinks(sText);
+	CString sLinks(CDirectDownloadDlg::ExtractLinks(sText));
+	if (sLinks.IsEmpty()) {
+		const CString sOne(PegasoTidyLink(sText));
+		if (CWebDownloadQueue::IsWebUrl(sOne) && sOne.FindOneOf(_T(" \t\r\n")) < 0)
+			sLinks = sOne + _T("\r\n");
+	}
 	if (!sLinks.IsEmpty()) {
 		if (m_pLinksDlg != NULL) {
 			m_pLinksDlg->AppendLinks(sLinks);
@@ -2704,6 +2711,21 @@ BOOL CemuleDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 	case MP_PEGASO_CLEAR:	// Pegaso: search history, finished and cancelled downloads, logs
 		PegasoClearTracesAsk(this);
 		break;
+	case MP_PEGASO_UPDATE:	// Pegaso: a new version of the program, from the releases of the project
+		PegasoUpdateCheckNow(this);
+		break;
+	case MP_PEGASO_UPDATE_DONE:	// Pegaso: the check or the download has something to say
+		PegasoUpdateStep(this);
+		break;
+	case MP_PEGASO_ERRLOG:	// Pegaso: what went wrong, written down
+		{
+			const CString sPath(PegasoErrorLogPath());
+			if (sPath.IsEmpty() || ::GetFileAttributes(sPath) == INVALID_FILE_ATTRIBUTES)
+				::MessageBox(m_hWnd, GetPegasoString(PS_ERRLOG_EMPTY), PEGASO_NAME, MB_OK | MB_ICONINFORMATION);
+			else	// Notepad, and not whatever .log is set to open with
+				::ShellExecute(m_hWnd, NULL, _T("notepad.exe"), _T("\"") + sPath + _T("\""), NULL, SW_SHOWNORMAL);
+		}
+		break;
 	case MP_PEGASO_RENAME:	// Pegaso: names for the finished videos
 		CPegasoRenameDlg::Open(this);
 		break;
@@ -2839,6 +2861,8 @@ void CemuleDlg::ShowToolPopup(bool toolsonly)
 	menu.AppendMenu(MF_STRING, MP_PEGASO_IMPORT, GetPegasoString(PS_IM_MENU) + CString(_T("...")));	// Pegaso
 	menu.AppendMenu(MF_STRING, MP_PEGASO_CONN, GetPegasoString(PS_CC_MENU) + CString(_T("...")));	// Pegaso
 	menu.AppendMenu(MF_STRING, MP_PEGASO_CLEAR, GetPegasoString(PS_CT_MENU) + CString(_T("...")));	// Pegaso
+	menu.AppendMenu(MF_STRING, MP_PEGASO_ERRLOG, GetPegasoString(PS_ERRLOG_MENU));	// Pegaso
+	menu.AppendMenu(MF_STRING, MP_PEGASO_UPDATE, GetPegasoString(PS_UP_MENU) + CString(_T("...")));	// Pegaso
 
 	menu.AppendMenu(MF_SEPARATOR);
 	menu.AppendMenu(MF_STRING | MF_POPUP, (UINT_PTR)Links.m_hMenu, GetResString(IDS_LINKS), _T("WEB"));

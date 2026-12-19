@@ -92,6 +92,10 @@ namespace
 {
 	const UINT_PTR TIMER_POLL = 1;
 	const UINT_PTR TIMER_MOVE = 2;
+	// What may be thrown away with the folder of a video: the small change a release brings
+	// along (a text file, a picture, a sample). Beyond this it is not leftovers.
+	const size_t MAX_LEFTOVER_FILES = 50;
+	const ULONGLONG MAX_LEFTOVER_BYTES = 64ull * 1024 * 1024;
 
 	DWORD CALLBACK MoveProgress(LARGE_INTEGER, LARGE_INTEGER liMoved, LARGE_INTEGER, LARGE_INTEGER, DWORD, DWORD, HANDLE, HANDLE, LPVOID pData)
 	{
@@ -107,6 +111,16 @@ namespace
 		if (!pJob->ok)
 			pJob->error = ::GetLastError();
 		pJob->done = true;
+	}
+
+	// Is there a torrent waiting to be loaded? With the engine off it cannot be asked which
+	// files its torrents hold, and moving one of those would break the torrent.
+	bool TorrentsWaiting()
+	{
+		CFileFind ff;
+		const BOOL bFound = ff.FindFile(thePrefs.GetMuleDirectory(EMULE_CONFIGDIR) + _T("torrents\\*.fastresume"));
+		ff.Close();
+		return bFound != FALSE;
 	}
 	const size_t MAX_ANSWER = 4 * 1024 * 1024;
 	const size_t MAX_TITLES = 64 * 1024 * 1024;
@@ -971,38 +985,31 @@ bool PegasoRename::CleanFolder(const CString &sFolder)
 			return false;
 
 	// What is left and belongs to a torrent of the list is part of what that torrent offers:
-	// without it the torrent would break. It is kept for the torrent with the state of the engine.
-	struct STorrentRef
-	{
-		std::string id;
-		int index;
-		bool finished;
-	};
-	std::map<CString, STorrentRef> ofTorrents;
+	// without it the torrent would break, and a torrent which misses a file fetches it again.
+	// Then the folder stays. (Until 0.8 those files were carried into the configuration folder
+	// so that the folder could go; for a torrent of many gigabytes that moved the whole torrent
+	// across the disk, one file at a time, with the program waiting on each of them.)
+	std::set<CString> ofTorrents;
 	for (const STorrentStatus &st : theTorrents.GetStatus())
 		for (const STorrentFile &f : theTorrents.GetFiles(st.id))
-			ofTorrents[CString(f.fullPath.c_str()).MakeLower()] = STorrentRef{st.id, f.index, st.finished};
+			ofTorrents.insert(CString(f.fullPath.c_str()).MakeLower());
+	ULONGLONG uLeft = 0;
 	for (const CString &sFile : files) {
-		const auto it = ofTorrents.find(CString(sFile).MakeLower());
-		if (it != ofTorrents.end() && !it->second.finished)
-			return false;	// still on its way
-	}
-	bool bOthers = false;
-	for (const CString &sFile : files) {
-		const auto it = ofTorrents.find(CString(sFile).MakeLower());
-		if (it == ofTorrents.end()) {
-			bOthers = true;
-			continue;
-		}
-		const CString sKeep(thePrefs.GetMuleDirectory(EMULE_CONFIGDIR) + _T("torrents\\files\\") + CString(it->second.id.c_str()) + sFile.Mid(sDir.GetLength()));
-		::SHCreateDirectoryEx(NULL, FolderOf(sKeep), NULL);
-		std::wstring error;
-		if (!theTorrents.Engine().RenameFile(it->second.id, it->second.index, std::wstring((LPCTSTR)sKeep), error)) {
-			AddLogLine(false, _T("Folder kept, a file of a torrent could not be put aside: %s (%s)"), (LPCTSTR)sFile, error.c_str());
+		if (ofTorrents.count(CString(sFile).MakeLower()) != 0) {
+			AddLogLine(false, _T("Folder kept, a torrent of the list still offers something which is in it: %s"), (LPCTSTR)sDir);
 			return false;
 		}
+		WIN32_FILE_ATTRIBUTE_DATA fad;
+		if (::GetFileAttributesEx(sFile, GetFileExInfoStandard, &fad))
+			uLeft += ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
 	}
-	if (bOthers) {
+	// What is left is more than the leftovers of a video: it is not Pegaso's to throw away
+	if (files.size() > MAX_LEFTOVER_FILES || uLeft > MAX_LEFTOVER_BYTES) {
+		AddLogLine(false, _T("Folder kept, what is left in it is too much to take for leftovers (%u files, %s): %s")
+			, (unsigned)files.size(), (LPCTSTR)CastItoXBytes(uLeft), (LPCTSTR)sDir);
+		return false;
+	}
+	if (!files.empty()) {
 		// to the Recycle Bin: what Pegaso takes for leftovers may matter to the user
 		std::vector<TCHAR> from((LPCTSTR)sDir, (LPCTSTR)sDir + sDir.GetLength());
 		from.push_back(_T('\0'));
@@ -1029,6 +1036,11 @@ void PegasoRename::Moved(const CString &sOldPath, const CString &sNewPath)
 {
 	const CString sNewDir(FolderOf(sNewPath));
 	const CString sOldDir(FolderOf(sOldPath));
+	// The file is not at its old place any more: it has no business in the list of files which
+	// are shared one by one. Left there it would go on offering that path, and would share
+	// whatever ends up at it later.
+	if (theApp.sharedfiles->RemoveSingleSharedFile(sOldPath))
+		theApp.sharedfiles->Save();
 	// eD2K and Kad: the file is known by its hash, which is of its contents. The file which
 	// eMule knows gets its new name and place, so that nothing has to be hashed again.
 	CKnownFile *pKnown = NULL;
@@ -1469,6 +1481,13 @@ void CPegasoRenameDlg::NextMove()
 			if (!m_torrent.empty())
 				break;
 		}
+		// With the engine off, Pegaso cannot tell whether the file belongs to a torrent. Moving
+		// it then would leave the torrent expecting it where it was, and BitTorrent fetches
+		// again whatever it does not find.
+		if (bOk && m_torrent.empty() && !theTorrents.IsRunning() && TorrentsWaiting()) {
+			sError = GetPegasoString(PS_RN_NOBT);
+			bOk = false;
+		}
 		if (!bOk) {
 			++m_iFailed;
 			row.state = sError;
@@ -1556,6 +1575,19 @@ void CPegasoRenameDlg::CompleteMove()
 				bOk = false;
 				sError = error.c_str();
 				::MoveFileEx(m_sTo, m_sFrom, MOVEFILE_COPY_ALLOWED);	// back to where the torrent expects it
+			} else {
+				// and that it really took it down: a torrent which goes on expecting the file
+				// where it was fetches it again, which is what the user sees as a download of
+				// something they already have
+				bool bTold = false;
+				for (const STorrentFile &f : theTorrents.GetFiles(m_torrent))
+					if (f.index == m_iTorrentFile)
+						bTold = (m_sTo.CompareNoCase(f.fullPath.c_str()) == 0);
+				if (!bTold) {
+					bOk = false;
+					sError = GetPegasoString(PS_RN_NOTTOLD);
+					::MoveFileEx(m_sTo, m_sFrom, MOVEFILE_COPY_ALLOWED);
+				}
 			}
 		}
 		if (!m_bWasPaused)

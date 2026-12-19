@@ -73,7 +73,7 @@ def choose_adapter(pegaso, main, mem, name):
 
 
 def guard_lines():
-    text = read_log('eMule.log') + '\n' + read_log('eMule_Verbose.log')
+    text = read_log('Pegaso.log') + '\n' + read_log('Pegaso_Verbose.log')
     return [l.strip()[21:] for l in sorted(text.splitlines()) if 'VPN protection' in l or 'listening on' in l]
 
 

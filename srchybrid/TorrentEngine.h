@@ -159,6 +159,9 @@ public:
 	void	Pause(const std::string &id);
 	// true once a torrent which was paused has let go of its files: they can be moved then
 	bool	IsReleased(const std::string &id) const;
+	// Its resume data said it had the whole torrent when it was loaded. Told apart from what it
+	// holds now: a check may have found that files are missing or have been written to.
+	bool	WasCompleteAtLoad(const std::string &id) const;
 	void	Resume(const std::string &id);
 	void	Remove(const std::string &id, bool deleteFiles);
 	void	SetLimits(int downloadLimit, int uploadLimit);	// bytes per second, 0 = unlimited

@@ -83,6 +83,9 @@
 #define MP_PEGASO_RENAME		10991	// Pegaso: names for the finished videos
 #define MP_PEGASO_DROPPED	10990	// Pegaso: files dropped from Explorer, to be opened
 #define MP_PEGASO_SUBMIT		10988	// Pegaso: Enter in the field above
+#define MP_PEGASO_UPDATE		11000	// Pegaso: look for a new version of the program
+#define MP_PEGASO_UPDATE_DONE	11001	// Pegaso: the check or the download has something to say
+#define MP_PEGASO_ERRLOG		11002	// Pegaso: open the error log
 #define	MP_HM_IPFILTER			10245
 #define	MP_WEBSVC_EDIT			10246
 #define	MP_HM_DIRECT_DOWNLOAD	10247

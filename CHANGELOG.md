@@ -2,6 +2,27 @@
 
 Pegaso parte de eMule 0.72a (edición de la comunidad). El historial de eMule está en `changelog_full.txt`.
 
+## 0.9
+
+### Actualizarse y saber qué ha fallado
+- **Buscar actualizaciones.** Herramientas → «Buscar actualizaciones»: Pegaso pregunta a su proyecto si hay una versión más nueva. Si la hay, dice cuál es y, con tu permiso, descarga el instalador y se actualiza solo: se cierra, se instala encima conservando configuración y descargas, y vuelve a abrirse. Solo acepta el instalador publicado en las versiones del proyecto, y antes de instalarlo comprueba que pesa lo que el proyecto dice, que es de verdad un programa de Windows y, cuando las notas de la versión traen su huella SHA-256, que coincide; si algo no cuadra no lo instala y dice por qué.
+- **Mirarlo él solo, si quieres.** Preferencias → General → «Buscar nuevas versiones cada X días» hace que lo mire al arrancar cada cierto tiempo. Viene apagado: Pegaso no pregunta nada a nadie sin permiso. Con el corte de la VPN activado y la VPN caída, no pregunta.
+- **Registro de errores.** Todo error o aviso queda escrito, con fecha y hora, en `Pegaso_Errors.log`, dentro de `%LOCALAPPDATA%\Pegaso\logs`. Herramientas → «Abrir el registro de errores» lo abre. Ahí van también los mensajes que salen en una ventana, así que un «El parámetro no es correcto» se puede mirar después con calma en lugar de perderse al aceptar.
+- **Ventanas de aviso con nombre.** Las que salían sin título lo llevan ya; las que salían vacías no salen; y mientras Pegaso se cierra no sale ninguna.
+- El registro de siempre se guarda ahora en disco de serie y pasa a llamarse `Pegaso.log` (antes `eMule.log`); el detallado, `Pegaso_Verbose.log`.
+
+### Torrents cuyos archivos han cambiado fuera de Pegaso
+- **Comprobar no es volver a descargar.** Cuando un archivo de un torrent se ha movido, sustituido o reescrito fuera del programa, BitTorrent tiene que releerlo entero para saber qué conserva. La lista ponía «Hasheando» y la barra empezaba de cero, con lo que parecía que la descarga volvía a empezar; ahora pone «Comprobando los archivos que tiene (%)», la barra no se toca y el registro dice de qué torrent se trata y por qué está pasando.
+- **Lo que estaba completo no se vuelve a bajar a escondidas.** Si un torrent terminado sale de la comprobación con partes que faltan, Pegaso lo pausa y avisa de cuánto falta y de que sus archivos se movieron o cambiaron fuera del programa: reanúdalo para bajar esa parte otra vez, o quítalo para dejar los archivos como están.
+- **Mover un vídeo avisa al torrent.** «Renombrar vídeos» le dice ahora al torrent dónde ha quedado cada archivo y comprueba que lo da por bueno; si no, devuelve el archivo a su sitio en lugar de dejar el torrent roto. Si BitTorrent está apagado y hay torrents esperando, no mueve nada y pide encenderlo.
+- **Lo movido deja de figurar en Compartidos con su ruta antigua**, que era lo que hacía que el archivo pareciera seguir donde estaba.
+- **La carpeta de origen se deja en paz cuando hay un torrent dentro.** Al vaciarla, Pegaso ya no se lleva los archivos del torrent a su carpeta de configuración: los deja donde están y lo anota.
+- **Arranque más ligero tras un uso intenso.** El mapa de piezas de cada torrent se rehace solo cuando algo cambia, y nunca mientras se comprueban los archivos; con muchos torrents grandes eso era buena parte de lo que Pegaso tardaba en responder al arrancar.
+
+### Enlaces pegados
+- **Se dice qué pasa con cada línea.** La ventana de añadir enlaces prueba todas: un enlace malo en medio ya no tira por la borda los de abajo. Al terminar dice cuántos ha añadido y, de los que no, qué le pasa a cada uno —un enlace ed2k cortado, un tamaño que no es un número de bytes, un identificador que no vale, un enlace de servidor, de lista de servidores, de nodos o de búsqueda en lugar de un archivo, un magnet sin identificador— y los deja en el cuadro para arreglarlos o quitarlos. Mientras escribes o pegas, debajo va diciendo cuántos enlaces ve.
+- **Los enlaces se limpian solos** de comillas, paréntesis y puntuación pegada al final, y los espacios del nombre de un enlace ed2k pasan a `%20`. Una misma respuesta vale ya para el cuadro de enlaces, la vigilancia del portapapeles, el campo de la barra superior, el buscador y la API: lo que una da por bueno, las demás también.
+
 ## 0.8
 
 - **Descargar un vídeo de una web, eligiendo calidad, idioma y nombre.** Muchas webs publican sus vídeos como una lista (HLS, `.m3u8`; DASH, `.mpd`) con varias calidades y pistas de sonido, cada una en cientos de trozos. Al dar a Pegaso la dirección de esa lista, o de una página que la lleve a la vista, se abre una ventana para elegir la calidad, el idioma y el nombre del archivo; Pegaso baja los trozos y los une. Vale el campo de enlaces de siempre y también Herramientas → «Descargar un vídeo de una web…». Guía: [docs/descargar-videos.md](docs/descargar-videos.md).

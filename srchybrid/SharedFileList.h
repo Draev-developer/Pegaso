@@ -70,6 +70,9 @@ public:
 	bool	AddSingleSharedFile(const CString &rstrFilePath, bool bNoUpdate = false); // includes updating sharing preferences, calls CheckAndAddSingleSharedFile afterwards
 	bool	AddSingleSharedDirectory(const CString &rstrFilePath, bool bNoUpdate = false);
 	bool	ExcludeFile(const CString &strFilePath);	// excludes a specific file from being shared and removes it from the list if it exists
+	// Pegaso: a file which was shared on its own and is not at that path any anymore, because
+	// Pegaso moved or renamed it. Returns true if it was in the list.
+	bool	RemoveSingleSharedFile(const CString &rstrFilePath);
 
 	void	AddKeywords(CKnownFile *pFile);
 	void	RemoveKeywords(CKnownFile *pFile);

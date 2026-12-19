@@ -260,6 +260,7 @@ void CPartFile::Init()
 	m_bTorrentWebSeeds = false;
 	m_bWebSourcesPending = false;
 	m_iTorrentPiecesDone = -1;
+	m_iTorrentCheckPercent = 0;
 	m_bTorrentFinished = false;
 	m_iHybridPeers = -1;
 
@@ -495,7 +496,16 @@ void CPartFile::UpdateFromTorrent(const STorrentStatus &st)
 		SetFileSize(uSize);
 		UpdatePartsInfo();
 	}
-	if ((uint64)m_completedsize != uDone || m_gaplist.IsEmpty() != (uDone >= uSize) || m_iTorrentPiecesDone != st.piecesDone) {
+	// While the engine is checking the files there is no progress to show: what it reports
+	// climbs from zero as it verifies them, which in the list looks like a download starting
+	// over. The bar is left as it was; how far the check is goes in the status column.
+	const bool bChecking = (st.state == TS_CHECKING);
+	if (bChecking) {
+		const uint64 uPercent = uDone * 100 / uSize;
+		m_iTorrentCheckPercent = (int)(uPercent > 100 ? 100 : uPercent);
+	} else
+		m_iTorrentCheckPercent = 0;
+	if (!bChecking && ((uint64)m_completedsize != uDone || m_gaplist.IsEmpty() != (uDone >= uSize) || m_iTorrentPiecesDone != st.piecesDone)) {
 		// the progress bar shows the pieces which are there; the wanted pieces are laid out
 		// one after another over the size of the download
 		m_gaplist.RemoveAll();
@@ -519,7 +529,8 @@ void CPartFile::UpdateFromTorrent(const STorrentStatus &st)
 	m_bTorrentFinished = st.finished;
 	m_uTorrentTotalSize = (uint64)max((int64_t)0, st.totalSize);
 	m_bTorrentWebSeeds = st.webSeeds;
-	m_percentcompleted = (float)(uDone * 100.0 / uSize);
+	if (!bChecking)
+		m_percentcompleted = (float)(uDone * 100.0 / uSize);
 	m_datarate = (uint32)max(0, st.downloadRate);
 	m_uTorrentPeers = (UINT)max(0, st.peers);
 	m_uTorrentSeeds = (UINT)max(0, st.seeds);
@@ -3731,7 +3742,11 @@ CString CPartFile::getPartfileStatus() const
 		case TS_METADATA:
 			return GetPegasoString(PS_TORRENT_METADATA);
 		case TS_CHECKING:
-			return GetResString(IDS_HASHING);
+			{
+				CString sText;
+				sText.Format(GetPegasoString(PS_TORRENT_CHECKING), m_iTorrentCheckPercent);
+				return sText;
+			}
 		case TS_DOWNLOADING:
 			return GetResString(m_datarate > 0 ? IDS_DOWNLOADING : IDS_WAITING);
 		case TS_SEEDING:

@@ -22,7 +22,7 @@ IDC_SERVLIST = 2091
 
 def log_text():
     out = []
-    for name in ('eMule.log', 'eMule_Verbose.log'):
+    for name in ('Pegaso.log', 'Pegaso_Verbose.log', 'eMule.log', 'eMule_Verbose.log'):  # the eMule names are from before the rename
         path = os.path.join(w.RUN, 'logs', name)
         if os.path.isfile(path):
             raw = open(path, 'rb').read()

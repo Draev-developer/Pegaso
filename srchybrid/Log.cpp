@@ -192,6 +192,29 @@ void AddDebugLogLine(EDebugLogPriority Priority, bool bAddToStatusBar, LPCTSTR p
 	va_end(argptr);
 }
 
+// Pegaso: see Log.h. Called from the threads as well, hence the lock; the file is opened at
+// the first problem, so a run without any leaves the one of the run before alone.
+void PegasoLogProblem(LPCTSTR pszText)
+{
+	if (pszText == NULL || *pszText == _T('\0') || theErrorLog.GetFilePath().IsEmpty())
+		return;
+	static CCriticalSection csErrors;
+	CSingleLock lock(&csErrors, TRUE);
+	if (!theErrorLog.IsOpen() && !theErrorLog.Open())
+		return;
+	static bool bSaidWhichRun;
+	if (!bSaidWhichRun) {
+		bSaidWhichRun = true;	// which run the lines below belong to
+		theErrorLog.Logf(_T("---- %s %s%s"), PEGASO_NAME, PEGASO_VERSION_NAME, VERSION_PLATFORM);
+	}
+	theErrorLog.Logf(_T("%s"), pszText);	// Logf puts the time in front and the line break after
+}
+
+CString PegasoErrorLogPath()
+{
+	return theErrorLog.GetFilePath();
+}
+
 void AddLogTextV(UINT uFlags, EDebugLogPriority dlpPriority, LPCTSTR pszLine, va_list argptr)
 {
 	ASSERT(pszLine != NULL);
@@ -202,6 +225,11 @@ void AddLogTextV(UINT uFlags, EDebugLogPriority dlpPriority, LPCTSTR pszLine, va
 	TCHAR szLogLine[1000];
 	_vsntprintf(szLogLine, _countof(szLogLine), pszLine, argptr);
 	szLogLine[_countof(szLogLine) - 1] = _T('\0');
+
+	// Pegaso: what went wrong is written down apart, whatever is set for the log on disk
+	const UINT uType = uFlags & LOGMSGTYPEMASK;
+	if (uType == LOG_ERROR || uType == LOG_WARNING)
+		PegasoLogProblem(szLogLine);
 
 	if (theApp.emuledlg)
 		theApp.emuledlg->AddLogText(uFlags, szLogLine);

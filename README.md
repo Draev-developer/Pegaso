@@ -39,6 +39,7 @@ Descarga el instalador de la [última versión](https://github.com/Draev-develop
 
 - Requisitos: Windows 10 u 11 de 64 bits.
 - La configuración se guarda en `%LOCALAPPDATA%\Pegaso` y las descargas en la carpeta `Pegaso` dentro de Descargas. Desinstalar no borra ninguna de las dos.
+- Para actualizar: **Herramientas → Buscar actualizaciones**. Pegaso mira si hay una versión más nueva en este repositorio y, con tu permiso, la descarga, comprueba su huella y la instala encima sin tocar la configuración ni las descargas.
 
 ## Primeros pasos
 

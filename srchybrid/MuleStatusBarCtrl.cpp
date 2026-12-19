@@ -48,7 +48,7 @@ void CMuleStatusBarCtrl::OnLButtonDblClk(UINT /*nFlags*/, CPoint point)
 	case SBarLog:
 		{
 			CString sBar;
-			sBar.Format(_T("eMule %s\n\n%s"), (LPCTSTR)GetResString(IDS_SV_LOG), (LPCTSTR)GetText(SBarLog));
+			sBar.Format(PEGASO_NAME _T(" %s\n\n%s"), (LPCTSTR)GetResString(IDS_SV_LOG), (LPCTSTR)GetText(SBarLog));
 			AfxMessageBox(sBar);
 		}
 		break;

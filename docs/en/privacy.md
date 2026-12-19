@@ -4,7 +4,7 @@ What those you share with know about you, what never leaves your computer, and w
 
 ## The essentials
 
-- **Pegaso has no accounts and no telemetry.** There is no server of the project for Pegaso to call: nothing is registered and no statistics or error reports are sent. It does not check for new versions either, unless you turn that on.
+- **Pegaso has no accounts and no telemetry.** There is no server of the project for Pegaso to call: nothing is registered and no statistics or error reports are sent. It does not check for new versions either, unless you ask it to or turn on the check every so many days.
 - **Sharing between peers is not anonymous.** On eD2K, Kad and BitTorrent, whoever sends you a file or asks you for one sees your IP address. That is so in every program of this kind. What hides it is a VPN (or a proxy), and Pegaso is built so that nothing goes round it.
 - **Your name does not travel.** The default user name is "Pegaso"; Pegaso neither reads nor sends your Windows name, the name of the computer or your folders.
 
@@ -76,11 +76,12 @@ Everything is in `%LOCALAPPDATA%\Pegaso`, inside your Windows profile:
 - `config\preferences.ini`: the configuration. The keys of the renaming services and of your search sites, the token of the local API and the proxy password are stored **encrypted by Windows for your user account** (they show as `dpapi:…`). Another user of the computer, or someone who copies the file to another machine, cannot read them; a program running in your session can. If you take the configuration to another computer you will have to type them again.
 - `config\known.met`, `cancelled.met`, `torrents\`: what you have downloaded, cancelled and shared.
 - `config\AC_SearchStrings.dat`: the latest searches, for autocompletion.
-- Activity log on disk: off by default.
+- `logs\Pegaso.log`: what Pegaso has been doing. Since 0.9 it is kept on disk by default.
+- `logs\Pegaso_Errors.log`: the errors and warnings, each with its date and time, to be looked at later (Tools → “Open the error log”). It stays on your computer: Pegaso sends error reports to nobody.
 
 ### Clearing the traces
 
-**Tools → Clear local traces…** deletes in one go the search history, the finished downloads of the list, the memory of cancelled downloads and of files you no longer share, and the activity log. It touches neither the downloads in progress nor the shared files.
+**Tools → Clear local traces…** deletes in one go the search history, the finished downloads of the list, the memory of cancelled downloads and of files you no longer share, and both logs, the activity one and the error one. It touches neither the downloads in progress nor the shared files.
 
 To have it done every time you close Pegaso: **Preferences → Web and BitTorrent → Clear local traces when Pegaso closes**.
 
@@ -95,7 +96,7 @@ Uninstalling keeps the configuration folder; delete it by hand if you want nothi
 
 ## Other details
 
-- **Check for a new version.** Off by default. If you turn it on in Preferences → General, Pegaso asks GitHub (`api.github.com`) which is the latest published version, at most once every so many days as you set, and tells you in the log. GitHub then sees the address you leave from (that of your VPN or proxy if you use them). Nothing is downloaded or installed.
+- **Looking for updates.** Pegaso asks GitHub (`api.github.com`) which is the latest published version of the project. It does so when you ask it to in Tools → “Look for updates” and, if you turn on Preferences → General → “Check for new version every X days”, at startup at most once every so many days as you set; that check comes off by default. GitHub then sees the address you leave from (that of your VPN or proxy if you use them) and nothing else: neither who you are nor what you download is sent. The installer of a new version is downloaded and installed only when you say yes, and Pegaso first makes sure it is the one the project published (size and SHA-256 fingerprint). With the VPN cut-off armed and the VPN down, it asks nothing.
 - **Antivirus.** Finished downloads are handed to the antivirus installed on your computer. What it does with them (sending samples to its cloud, for instance) depends on its settings, not on Pegaso.
 - **Country flags.** They come from a file included in the installation; nothing is looked up on the network.
 - **First connection.** If there is no server list and no Kad contacts, Pegaso downloads a list of contacts from `upd.emule-security.org`, which sees your IP at that moment.
@@ -110,5 +111,5 @@ Uninstalling keeps the configuration folder; delete it by hand if you want nothi
 The installer is not digitally signed, so Windows may warn when you open it. Each release publishes the SHA-256 fingerprint of its installer on the releases page; to check it:
 
 ```
-certutil -hashfile Pegaso-0.7-setup.exe SHA256
+certutil -hashfile Pegaso-0.9-setup.exe SHA256
 ```

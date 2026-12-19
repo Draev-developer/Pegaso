@@ -27,6 +27,7 @@
 #include "Server.h"
 #include "ED2KLink.h"
 #include "WebDownload.h"
+#include "PegasoLink.h"
 #include "TorrentQueue.h"
 #include "Exceptions.h"
 #include "OtherFunctions.h"
@@ -465,17 +466,11 @@ namespace
 		return CObj().Raw("downloads", Array(items)).Done();
 	}
 
-	// the web address of a .torrent file, as far as the address tells
+	// the address of a .torrent file, as opposed to the one of any other file:
+	// PegasoLink keeps the one answer for the whole program
 	bool IsTorrentAddress(const CString &sUrl)
 	{
-		CString s(sUrl);
-		const int iFragment = s.Find(_T('#'));
-		if (iFragment >= 0)
-			s.Truncate(iFragment);
-		if (s.Right(8).CompareNoCase(_T(".torrent")) == 0)
-			return true;
-		const int iQuery = s.Find(_T('?'));
-		return iQuery >= 0 && s.Left(iQuery).Right(8).CompareNoCase(_T(".torrent")) == 0;
+		return PegasoIsTorrentAddress(sUrl);
 	}
 
 	// A .torrent file behind a web address: fetched and handed to the BitTorrent engine.

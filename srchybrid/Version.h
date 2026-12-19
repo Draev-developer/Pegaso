@@ -51,7 +51,7 @@
 // must keep tracking the eMule release this code is based on; Pegaso is announced as a mod.
 #define PEGASO_NAME			_T("Pegaso")
 #define PEGASO_VERSION_MJR	0
-#define PEGASO_VERSION_MIN	8
+#define PEGASO_VERSION_MIN	9
 #define PEGASO_VERSION_UPD	0
 #if PEGASO_VERSION_UPD > 0
 #define PEGASO_VERSION_NAME	chSTR(PEGASO_VERSION_MJR) _T(".") chSTR(PEGASO_VERSION_MIN) _T(".") chSTR(PEGASO_VERSION_UPD)
@@ -65,5 +65,8 @@
 #define PEGASO_X			_T("draev_developer")	// the account on X, without the @
 #define PEGASO_INSTAGRAM	_T("draev.pegaso")
 #define PEGASO_URL			_T("https://github.com/Draev-developer/Pegaso")	// project page: source, releases, issues
+// What the installer writes in the registry of Windows (AppId in tools/installer/pegaso.iss):
+// by it Pegaso knows whether it was installed, and so whether it can update itself.
+#define PEGASO_SETUP_KEY	_T("{14D11134-ABAA-4D8E-B3CE-9993BD325C7A}_is1")
 
 #endif /* !__VERSION_H__ */

@@ -71,6 +71,7 @@ private:
 	uint32	m_uUpDatarate;
 	std::set<std::string> m_ratioStopped;	// stopped once for having reached the seed ratio
 	std::set<std::string> m_hidden;			// finished torrents which are not shown in the download list
+	std::set<std::string> m_checking;		// torrents whose files the engine is going through, said once
 	void	LoadHidden();
 	void	SaveHidden() const;
 	std::map<std::string, int> m_play;		// torrents to be played when the beginning of that file is there

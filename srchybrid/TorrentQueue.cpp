@@ -433,7 +433,7 @@ void CTorrentQueue::Process()
 			// mark what was downloaded as coming from the Internet, like any other download
 			for (const STorrentFile &file : m_engine.GetFiles(ev.id))
 				if (file.wanted)
-					PegasoMarkFromInternet(thePrefs.GetMuleDirectory(EMULE_INCOMINGDIR) + file.path.c_str());
+					PegasoMarkFromInternet(CString(file.fullPath.c_str()));
 			{
 				// downloaded in this session (not one which was complete already): it goes whole to
 				// the folder set for the type of its largest file
@@ -487,7 +487,13 @@ void CTorrentQueue::Process()
 			AddLogLine(false, _T("Torrent removed: %s"), ev.name.c_str());
 			break;
 		case TE_ERROR:
-			LogError(LOG_STATUSBAR, _T("Torrent error: %s%s%s"), ev.name.c_str(), ev.name.empty() ? _T("") : _T(" - "), ev.text.c_str());
+			{
+				// never an error without a reason and without saying which torrent: a message
+				// which says nothing cannot be acted upon
+				const CString sWhich(ev.name.empty() ? CString(CStringA(ev.id.c_str())) : CString(ev.name.c_str()));
+				const CString sWhy(ev.text.empty() ? CString(_T("no reason given by the engine")) : CString(ev.text.c_str()));
+				LogError(LOG_STATUSBAR, _T("Torrent error: %s - %s"), sWhich.IsEmpty() ? _T("(unknown torrent)") : (LPCTSTR)sWhich, (LPCTSTR)sWhy);
+			}
 			break;
 		case TE_INFO:
 			AddDebugLogLine(false, _T("BitTorrent: %s"), ev.text.c_str());
@@ -495,9 +501,30 @@ void CTorrentQueue::Process()
 	}
 
 	m_status = m_engine.GetStatus();
-	for (const STorrentStatus &st : m_status)
+	for (const STorrentStatus &st : m_status) {
 		if (st.state == TS_DOWNLOADING && !st.finished && st.done < st.size)
 			m_unfinished.insert(st.id);
+		// A check is not a download, and it is not free either: it reads everything the torrent
+		// has from the disk. It happens when a file of the torrent is not where, or not as, the
+		// engine left it - the usual reason being that something outside Pegaso touched it.
+		if (st.state == TS_CHECKING) {
+			if (m_checking.insert(st.id).second)
+				AddLogLine(false, _T("Torrent \"%s\": its files are being checked against what the torrent says they should be; this reads them all and takes a while. It happens when a file was moved, replaced or written to outside Pegaso.")
+					, st.name.empty() ? CString(CStringA(st.id.c_str())).GetString() : st.name.c_str());
+		} else if (m_checking.erase(st.id) != 0 && st.state != TS_ERROR) {
+			const CString sName(st.name.empty() ? CString(CStringA(st.id.c_str())) : CString(st.name.c_str()));
+			if (!st.finished && st.done < st.size && m_engine.WasCompleteAtLoad(st.id) && st.state != TS_PAUSED) {
+				// It was complete and it is not any more: its files were moved, replaced or
+				// written to while Pegaso was not running. Downloading them again behind the
+				// user's back - gigabytes, for a file they may have moved on purpose - is not
+				// Pegaso's call: the torrent waits, and they decide.
+				m_engine.Pause(st.id);
+				LogWarning(LOG_STATUSBAR, _T("Torrent \"%s\" is paused: it was complete, and the check found %s of it missing. Its files were moved, replaced or written to outside Pegaso. Resume it to fetch that part again, or remove the torrent to keep the files as they are.")
+					, (LPCTSTR)sName, (LPCTSTR)CastItoXBytes((uint64)max((int64_t)0, st.size - st.done)));
+			} else
+				AddLogLine(false, _T("Torrent \"%s\": the check is done"), (LPCTSTR)sName);
+		}
+	}
 	for (std::map<std::string, SMove>::iterator it = m_moves.begin(); it != m_moves.end(); ++it)
 		if (!it->second.asked && (int)(dwNow - it->second.due) >= 0) {
 			it->second.asked = true;

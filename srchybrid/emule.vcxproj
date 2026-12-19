@@ -324,6 +324,7 @@
     <ClCompile Include="PegasoUi.cpp" />
     <ClCompile Include="PegasoGeo.cpp" />
     <ClCompile Include="PegasoIPv6.cpp" />
+    <ClCompile Include="PegasoLink.cpp" />
     <ClCompile Include="PegasoNat.cpp" />
     <ClCompile Include="PegasoPortMap.cpp" />
     <ClCompile Include="PegasoQuic.cpp">
@@ -648,6 +649,7 @@
     <ClInclude Include="PegasoUi.h" />
     <ClInclude Include="PegasoGeo.h" />
     <ClInclude Include="PegasoIPv6.h" />
+    <ClInclude Include="PegasoLink.h" />
     <ClInclude Include="PegasoNat.h" />
     <ClInclude Include="PegasoPortMap.h" />
     <ClInclude Include="PegasoQuic.h" />

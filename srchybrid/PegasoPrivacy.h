@@ -9,8 +9,14 @@
 //  - "Clear local traces": the search history, the finished and cancelled downloads, the
 //    memory of files which are no longer shared, the logs.
 //    preferences.ini, [eMule]: ClearTracesOnExit (0).
-//  - The check for a new version, off unless the user turns it on (Preferences - General):
-//    one request to the releases of the project, by the same way as every other web request.
+//  - The check for a new version, off unless the user turns it on (Preferences - General), and
+//    by hand whenever the user asks for it: one request to the releases of the project, by the
+//    same way as every other web request. When there is a newer one and Pegaso was put here by
+//    its installer, it offers to update itself: it downloads that release's installer - only a
+//    file of this project, named as its installer is named - checks that it weighs what the
+//    project says, and that it matches the fingerprint if the release notes publish one, shows
+//    it to the antivirus, and runs it. Nothing is downloaded and nothing is run without being
+//    asked first.
 //    preferences.ini, [eMule]: PegasoUpdateCheck (0), UpdateCheckUrl (for tests).
 #pragma once
 #include "resource.h"
@@ -30,6 +36,10 @@ bool	PegasoClearTracesOnExit();
 void	PegasoSetClearTracesOnExit(bool bOn);
 
 void	PegasoUpdateCheck();		// main thread; does nothing until the days of the preferences have passed
+void	PegasoUpdateCheckNow(CWnd *pParent);	// the user asked: now, and it answers even when there is nothing new
+// Main thread: deals with what the check or the download found - tells, asks, installs. Called
+// when MP_PEGASO_UPDATE_DONE arrives at the main window.
+void	PegasoUpdateStep(CWnd *pParent);
 
 class CPegasoConnDlg : public CDialog
 {

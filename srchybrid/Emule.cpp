@@ -96,6 +96,7 @@ static char THIS_FILE[] = __FILE__;
 
 CLogFile theLog;
 CLogFile theVerboseLog;
+CLogFile theErrorLog;	// Pegaso: see Log.h
 bool g_bLowColorDesktop = false;
 
 //#define USE_16COLOR_ICONS
@@ -533,8 +534,20 @@ BOOL CemuleApp::InitInstance()
 #ifdef _DEBUG
 	_sntprintf(s_szCrtDebugReportFilePath, _countof(s_szCrtDebugReportFilePath) - 1, _T("%s%s"), (LPCTSTR)thePrefs.GetMuleDirectory(EMULE_LOGDIR, false), APP_CRT_DEBUG_LOG_FILE);
 #endif
-	VERIFY(theLog.SetFilePath(thePrefs.GetMuleDirectory(EMULE_LOGDIR, thePrefs.GetLog2Disk()) + _T("eMule.log")));
-	VERIFY(theVerboseLog.SetFilePath(thePrefs.GetMuleDirectory(EMULE_LOGDIR, false) + _T("eMule_Verbose.log")));
+	// Pegaso: the log is kept on disk from the first start on, so that an error which shows up
+	// once can still be looked at afterwards. Forced only once: what the user sets from then on
+	// is left alone.
+	if (theApp.GetProfileInt(_T("eMule"), _T("PegasoLogToDisk"), 0) == 0) {
+		theApp.WriteProfileInt(_T("eMule"), _T("PegasoLogToDisk"), 1);
+		thePrefs.log2disk = true;
+	}
+	VERIFY(theLog.SetFilePath(thePrefs.GetMuleDirectory(EMULE_LOGDIR, thePrefs.GetLog2Disk()) + _T("Pegaso.log")));
+	VERIFY(theVerboseLog.SetFilePath(thePrefs.GetMuleDirectory(EMULE_LOGDIR, false) + _T("Pegaso_Verbose.log")));
+	// Pegaso: the errors, apart and always. Small on purpose: it holds what went wrong, not
+	// everything that happened.
+	theErrorLog.SetMaxFileSize(512 * 1024);
+	VERIFY(theErrorLog.SetFileFormat(Utf8));
+	VERIFY(theErrorLog.SetFilePath(thePrefs.GetMuleDirectory(EMULE_LOGDIR, true) + _T("Pegaso_Errors.log")));
 	theLog.SetMaxFileSize(thePrefs.GetMaxLogFileSize());
 	theLog.SetFileFormat(thePrefs.GetLogFileFormat());
 	theVerboseLog.SetMaxFileSize(thePrefs.GetMaxLogFileSize());
@@ -660,6 +673,18 @@ BOOL CemuleApp::InitInstance()
 	delete emuledlg;
 	emuledlg = NULL;
 	return FALSE;
+}
+
+// Pegaso: see Emule.h
+int CemuleApp::DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt)
+{
+	if (lpszPrompt != NULL && *lpszPrompt != _T('\0')) {
+		CString sNote(lpszPrompt);
+		sNote.Replace(_T("\r\n"), _T(" "));
+		sNote.Replace(_T("\n"), _T(" "));
+		PegasoLogProblem(_T("Message box: ") + sNote);
+	}
+	return CWinApp::DoMessageBox(lpszPrompt, nType, nIDPrompt);
 }
 
 int CemuleApp::ExitInstance()

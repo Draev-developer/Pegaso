@@ -22,20 +22,22 @@ UNITS = {'Bytes': 1, 'KB': 1024, 'MB': 1024 ** 2, 'GB': 1024 ** 3}
 def read_log(name):
     path = os.path.join(w.RUN, 'logs', name)
     if not os.path.isfile(path):
+        path = os.path.join(w.RUN, 'logs', name.replace('Pegaso', 'eMule'))  # profiles from before the rename
+    if not os.path.isfile(path):
         return ''
     raw = open(path, 'rb').read()
     return raw.decode('utf-16', 'replace') if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else raw.decode('utf-8', 'replace')
 
 
 def torrent_lines():
-    text = read_log('eMule.log') + '\n' + read_log('eMule_Verbose.log')
+    text = read_log('Pegaso.log') + '\n' + read_log('Pegaso_Verbose.log')
     return sorted(l.strip() for l in text.splitlines() if 'orrent' in l)
 
 
 def last_progress():
     """(done bytes, line) from the newest status line of the verbose log."""
     best = (0, '')
-    for line in read_log('eMule_Verbose.log').splitlines():
+    for line in read_log('Pegaso_Verbose.log').splitlines():
         m = re.search(r'Torrent ".*": (\w[\w ]*), ([\d.]+) (Bytes|KB|MB|GB) of ', line)
         if m:
             best = (int(float(m.group(2)) * UNITS[m.group(3)]), line.strip())

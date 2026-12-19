@@ -1,4 +1,4 @@
-﻿Pegaso 0.8
+﻿Pegaso 0.9
 ==========
 
 Pegaso descarga de las redes eMule (servidores ed2k y Kad), de BitTorrent y de
@@ -24,6 +24,10 @@ Primeros pasos
     descarga web, protección VPN y privacidad.
   - Herramientas > Comprobar mi conexión: por dónde sale cada protocolo
     (proxy, adaptador de la VPN o ruta normal).
+  - Herramientas > Buscar actualizaciones: mira si hay una versión más nueva
+    en el proyecto y, con tu permiso, la instala.
+  - Herramientas > Abrir el registro de errores: lo que Pegaso ha anotado
+    cuando algo ha fallado (logs\Pegaso_Errors.log).
 
 Quien comparte contigo ve tu dirección IP, salvo que uses una VPN o un proxy.
 
@@ -50,6 +54,10 @@ First steps
     download, VPN protection and privacy.
   - Tools > Check my connection: which way each protocol leaves (proxy, VPN
     adapter or the normal route).
+  - Tools > Look for updates: asks the project for a newer version and, with
+    your leave, installs it.
+  - Tools > Open the error log: what Pegaso wrote down when something went
+    wrong (logs\Pegaso_Errors.log).
 
 Those you share with see your IP address, unless you use a VPN or a proxy.
 

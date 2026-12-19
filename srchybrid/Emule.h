@@ -127,6 +127,9 @@ public:
 	virtual BOOL InitInstance();
 	virtual int	ExitInstance();
 	virtual BOOL IsIdleMessage(MSG *pMsg);
+	// Pegaso: every message box of the program goes through here. Its text is written down in
+	// the error log before it is shown, so that it can still be read once it is gone.
+	virtual int	DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt);
 
 	// ed2k link functions
 	void		AddEd2kLinksToDownload(const CString &strLinks, int cat);

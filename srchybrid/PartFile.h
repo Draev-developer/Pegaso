@@ -441,6 +441,7 @@ private:
 	bool	m_bTorrentWebSeeds;
 	bool	m_bWebSourcesPending;	// web sources read from the part.met, to be added once the file is in the queue
 	int		m_iTorrentPiecesDone;
+	int		m_iTorrentCheckPercent;	// Pegaso: while the engine checks the files, how far it got
 	bool	m_bTorrentFinished;
 	int		m_iHybridPeers;
 	bool	m_bWebFile;					// Pegaso: web file whose final hash is not known yet

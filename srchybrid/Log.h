@@ -88,3 +88,10 @@ protected:
 
 extern CLogFile theLog;
 extern CLogFile theVerboseLog;
+
+// Pegaso: errors, warnings and the text of every message box are written here as well, always
+// and whatever the user has set for the log on disk. It is the file to look at after a message
+// which said little and went away: logs\Pegaso_Errors.log.
+extern CLogFile theErrorLog;
+void PegasoLogProblem(LPCTSTR pszText);
+CString PegasoErrorLogPath();

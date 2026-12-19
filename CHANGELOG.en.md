@@ -2,6 +2,27 @@
 
 Pegaso starts from eMule 0.72a (community edition). The history of eMule is in `changelog_full.txt`. · [Español](CHANGELOG.md)
 
+## 0.9
+
+### Updating itself, and knowing what went wrong
+- **Looking for updates.** Tools → “Look for updates”: Pegaso asks its project whether there is a newer version. If there is, it says which one and, with your leave, downloads the installer and updates itself: it closes, installs over itself keeping settings and downloads, and opens again. It accepts only the installer published in the project's releases, and before installing it checks that it weighs what the project says, that it really is a program for Windows and, when the release notes carry its SHA-256 fingerprint, that it matches; if anything is off it does not install it and says why.
+- **Looking on its own, if you want it to.** Preferences → General → “Check for new version every X days” makes it look at startup every so often. It comes off: Pegaso asks nobody anything without leave. With the VPN cut-off on and the VPN down, it does not ask.
+- **An error log.** Every error and warning is written down, with the date and the time, in `Pegaso_Errors.log`, inside `%LOCALAPPDATA%\Pegaso\logs`. Tools → “Open the error log” opens it. The messages which come up in a box go there as well, so a “The parameter is incorrect” can be looked at later instead of being lost on OK.
+- **Message boxes with a name on them.** The ones which came up with no title have one now; the ones which came up empty do not come up; and while Pegaso is closing, none does.
+- The usual log is now kept on disk by default and is called `Pegaso.log` (it was `eMule.log`); the detailed one, `Pegaso_Verbose.log`.
+
+### Torrents whose files changed outside Pegaso
+- **Checking is not downloading again.** When a file of a torrent has been moved, replaced or written to outside the program, BitTorrent has to read it whole to learn what is left of it. The list said “Hashing” and the bar started from zero, so it looked as though the download had started over; now it says “Checking the files it has (%)”, the bar is left alone, and the log says which torrent it is and why it is happening.
+- **What was complete is not fetched again behind your back.** If a finished torrent comes out of the check with parts missing, Pegaso pauses it and says how much is missing and that its files were moved or changed outside the program: resume it to fetch that part again, or remove it to keep the files as they are.
+- **Moving a video tells the torrent.** “Rename videos” now tells the torrent where each file went and makes sure it takes it; if it does not, the file is put back instead of leaving the torrent broken. With BitTorrent off and torrents waiting, nothing is moved and it asks for BitTorrent to be turned on.
+- **What was moved no longer stands in Shared files under its old path**, which was what made the file look as though it had not moved at all.
+- **The folder it came from is left alone when a torrent's files are in it.** On emptying it, Pegaso no longer carries the torrent's files off to its settings folder: it leaves them where they are and writes it down.
+- **A lighter start after heavy use.** The piece map of each torrent is rebuilt only when something changed, and never while the files are being checked; with many large torrents that was a good part of what Pegaso spent before answering at startup.
+
+### Pasted links
+- **What happens to each line is said.** The window for adding links tries them all: a bad link in the middle no longer throws away the ones below it. At the end it says how many it added and, of those it did not, what is wrong with each one — an ed2k link cut short, a size which is not a number of bytes, an identifier which does not hold, a link of a server, of a list of servers, of nodes or of a search instead of a file, a magnet with no identifier — and leaves them in the box to be mended or taken out. While you write or paste, it says underneath how many links it sees.
+- **Links are tidied on their own**: quotation marks, brackets and punctuation stuck to the end are taken away, and the blanks in the name of an ed2k link become `%20`. One single answer now serves the link box, the watch over the clipboard, the field of the top bar, the search and the API: what one takes, the others take too.
+
 ## 0.8
 
 - **Downloading a video from a web page, choosing quality, language and name.** Many sites publish their videos as a list (HLS, `.m3u8`; DASH, `.mpd`) with several qualities and sound tracks, each in hundreds of pieces. Given the address of that list, or of a page which carries it in plain sight, Pegaso opens a window to choose the quality, the language and the name of the file; it fetches the pieces and joins them. It works from the usual link field and from Tools → "Download a video from a web page…". Guide: [docs/en/download-videos.md](docs/en/download-videos.md).

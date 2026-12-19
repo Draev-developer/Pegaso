@@ -1429,6 +1429,19 @@ bool CSharedFileList::ContainsSingleSharedFiles(const CString &strDirectory) con
 	return false;
 }
 
+// Pegaso: see SharedFileList.h
+bool CSharedFileList::RemoveSingleSharedFile(const CString &rstrFilePath)
+{
+	for (POSITION pos = m_liSingleSharedFiles.GetHeadPosition(); pos != NULL;) {
+		POSITION pos2 = pos;
+		if (rstrFilePath.CompareNoCase(m_liSingleSharedFiles.GetNext(pos)) == 0) {
+			m_liSingleSharedFiles.RemoveAt(pos2);
+			return true;
+		}
+	}
+	return false;
+}
+
 bool CSharedFileList::ExcludeFile(const CString &strFilePath)
 {
 	bool bShared = false;

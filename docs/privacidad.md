@@ -4,7 +4,7 @@ Qué sabe de ti quien comparte contigo, qué no sale nunca de tu equipo y qué p
 
 ## Lo esencial
 
-- **Pegaso no tiene cuentas ni telemetría.** No hay servidor del proyecto al que Pegaso llame: no se registra nada y no se envían estadísticas ni informes de errores. Tampoco comprueba si hay versión nueva, salvo que tú lo actives.
+- **Pegaso no tiene cuentas ni telemetría.** No hay servidor del proyecto al que Pegaso llame: no se registra nada y no se envían estadísticas ni informes de errores. Tampoco comprueba si hay versión nueva, salvo que se lo pidas tú o actives que lo mire cada cierto tiempo.
 - **Compartir entre pares no es anónimo.** En eD2K, Kad y BitTorrent, quien te envía o te pide un archivo ve tu dirección IP. Es así en todos los programas de este tipo. Lo que la oculta es una VPN (o un proxy), y Pegaso está hecho para que nada salga por fuera de ella.
 - **Tu nombre no viaja.** El nombre de usuario por defecto es «Pegaso»; Pegaso no lee ni envía tu nombre de Windows, el del equipo ni tus carpetas.
 
@@ -76,11 +76,12 @@ Todo está en `%LOCALAPPDATA%\Pegaso`, dentro de tu perfil de Windows:
 - `config\preferences.ini`: la configuración. Las claves de los servicios de renombrado y de tus webs de búsqueda, el token de la API local y la contraseña del proxy se guardan **cifrados por Windows para tu cuenta de usuario** (aparecen como `dpapi:…`). Otro usuario del equipo, o quien copie el archivo a otro ordenador, no puede leerlos; un programa que se ejecute con tu sesión sí. Si llevas la configuración a otro equipo tendrás que volver a escribirlos.
 - `config\known.met`, `cancelled.met`, `torrents\`: qué has descargado, cancelado y compartido.
 - `config\AC_SearchStrings.dat`: las últimas búsquedas, para autocompletar.
-- Registro de actividad en disco: desactivado por defecto.
+- `logs\Pegaso.log`: lo que Pegaso ha ido haciendo. Desde la 0.9 se guarda en disco de serie.
+- `logs\Pegaso_Errors.log`: los errores y avisos, con la fecha y la hora de cada uno, para poder mirarlos después (Herramientas → «Abrir el registro de errores»). Se queda en tu equipo: Pegaso no envía informes de errores a nadie.
 
 ### Borrar el rastro
 
-**Herramientas → Borrar el rastro local…** borra de una vez el historial de búsquedas, las descargas terminadas de la lista, el recuerdo de las descargas canceladas y de los archivos que ya no compartes, y el registro de actividad. No toca las descargas en curso ni los archivos compartidos.
+**Herramientas → Borrar el rastro local…** borra de una vez el historial de búsquedas, las descargas terminadas de la lista, el recuerdo de las descargas canceladas y de los archivos que ya no compartes, y los registros, el de actividad y el de errores. No toca las descargas en curso ni los archivos compartidos.
 
 Para que se haga solo cada vez que cierras Pegaso: **Preferencias → Web y BitTorrent → Borrar el rastro local al cerrar Pegaso**.
 
@@ -95,7 +96,7 @@ Al desinstalar, la carpeta de configuración se conserva; bórrala a mano si qui
 
 ## Otros detalles
 
-- **Aviso de versión nueva.** Viene apagado. Si lo activas en Preferencias → General, Pegaso pregunta a GitHub (`api.github.com`) cuál es la última versión publicada, como mucho una vez cada tantos días como indiques, y te lo dice en el registro. GitHub ve entonces la dirección por la que sales (la de tu VPN o tu proxy si los usas). No se descarga ni se instala nada.
+- **Buscar actualizaciones.** Pegaso pregunta a GitHub (`api.github.com`) cuál es la última versión publicada del proyecto. Lo hace cuando se lo pides en Herramientas → «Buscar actualizaciones» y, si activas Preferencias → General → «Buscar nuevas versiones cada X días», al arrancar como mucho una vez cada tantos días como indiques; de serie, ese aviso viene apagado. GitHub ve entonces la dirección por la que sales (la de tu VPN o tu proxy si los usas) y nada más: no se envía quién eres ni qué descargas. El instalador de una versión nueva solo se descarga e instala cuando dices que sí, y Pegaso comprueba antes que es el que el proyecto publicó (tamaño y huella SHA-256). Con el corte de la VPN armado y la VPN caída, no pregunta nada.
 - **Antivirus.** Las descargas terminadas se pasan al antivirus instalado en tu equipo. Lo que este haga con ellas (por ejemplo, enviar muestras a su nube) depende de su configuración, no de Pegaso.
 - **Banderas de países.** Salen de un archivo incluido en la instalación; no se consulta nada en la red.
 - **Primera conexión.** Si no hay lista de servidores ni contactos de Kad, Pegaso descarga una lista de contactos de `upd.emule-security.org`, que ve tu IP en ese momento.
@@ -110,5 +111,5 @@ Al desinstalar, la carpeta de configuración se conserva; bórrala a mano si qui
 El instalador no está firmado digitalmente, así que Windows puede avisar al abrirlo. Cada versión publica la huella SHA-256 de su instalador en la página de versiones; para comprobarla:
 
 ```
-certutil -hashfile Pegaso-0.7-setup.exe SHA256
+certutil -hashfile Pegaso-0.9-setup.exe SHA256
 ```

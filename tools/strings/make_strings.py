@@ -798,6 +798,23 @@ STRINGS = [
         'Загрузка Pegaso %s...',
         'A transferir o Pegaso %s...',
         'Pegaso %s wird heruntergeladen ...']),
+    # 0.9.2: installed for every user of the computer, the installer needs administrator rights
+    ('PS_UP_READY_ADMIN', [
+        'Pegaso %s is downloaded and checked. Pegaso is installed for every user of this computer, so Windows asks for administrator rights to put it in place. Pegaso closes now and opens again when it is done.',
+        'Pegaso %s está descargado y comprobado. Pegaso está instalado para todos los usuarios del equipo, así que Windows va a pedir permiso de administrador para ponerlo. Pegaso se cierra ahora y vuelve a abrirse al terminar.',
+        'Pegaso %s est téléchargé et vérifié. Pegaso est installé pour tous les utilisateurs de cet ordinateur : Windows va donc demander les droits d\'administrateur. Pegaso se ferme et se rouvre une fois terminé.',
+        'Pegaso %s è stato scaricato e verificato. Pegaso è installato per tutti gli utenti del computer, perciò Windows chiederà i diritti di amministratore. Pegaso si chiude e si riapre al termine.',
+        'Pegaso %s загружен и проверен. Pegaso установлен для всех пользователей этого компьютера, поэтому Windows запросит права администратора. Pegaso закроется и снова откроется по окончании.',
+        'O Pegaso %s foi transferido e verificado. O Pegaso está instalado para todos os utilizadores deste computador, por isso o Windows vai pedir direitos de administrador. O Pegaso fecha-se e volta a abrir no fim.',
+        'Pegaso %s ist heruntergeladen und geprüft. Pegaso ist für alle Benutzer dieses Rechners installiert, daher fragt Windows nach Administratorrechten. Pegaso schließt sich und öffnet sich danach wieder.']),
+    ('PS_UP_NORIGHTS', [
+        'The update was not installed: it needs administrator rights, and they were not given. Pegaso stays as it was, and the version which was downloaded is kept for the next try.',
+        'La actualización no se ha instalado: hace falta permiso de administrador y no se ha dado. Pegaso sigue como estaba, y lo descargado se guarda para el próximo intento.',
+        "L'installation n'a pas eu lieu : elle demande les droits d'administrateur, qui n'ont pas été donnés. Pegaso reste tel quel et ce qui a été téléchargé est gardé pour la prochaine fois.",
+        'L\'aggiornamento non è stato installato: servono i diritti di amministratore e non sono stati concessi. Pegaso resta com\'era e quanto scaricato viene conservato per il prossimo tentativo.',
+        'Обновление не установлено: нужны права администратора, и они не были даны. Pegaso остаётся как был, а загруженное сохранено до следующей попытки.',
+        'A atualização não foi instalada: são precisos direitos de administrador e não foram dados. O Pegaso fica como estava e o que foi transferido é guardado para a próxima tentativa.',
+        'Die Aktualisierung wurde nicht installiert: dafür sind Administratorrechte nötig, die nicht erteilt wurden. Pegaso bleibt, wie es war, und das Heruntergeladene wird für den nächsten Versuch behalten.']),
     ('PS_UP_READY', [
         'Pegaso %s is downloaded. Pegaso closes now to install it, and opens again when it is done.',
         'Pegaso %s está descargado. Pegaso se cierra ahora para instalarlo y vuelve a abrirse al terminar.',

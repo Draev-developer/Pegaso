@@ -843,16 +843,39 @@ void PegasoUpdateStep(CWnd *pParent)
 			CString sProgramDir(thePrefs.GetMuleDirectory(EMULE_EXECUTABLEDIR));
 			if (!sProgramDir.IsEmpty() && sProgramDir[sProgramDir.GetLength() - 1] == _T('\\'))
 				sProgramDir.Truncate(sProgramDir.GetLength() - 1);
+			// Installed for every user of the computer, Pegaso sits in a folder it cannot
+			// write to, and its installer refuses to put a copy of its own beside that one:
+			// it has to be run with administrator rights, which Windows asks the user for.
+			// Without this the installer came up, said no and left Pegaso closed for nothing.
+			const bool bNeedsRights = !CanWriteIn(sProgramDir + _T("\\"));
 			CString sArgs;
-			if (CanWriteIn(sProgramDir + _T("\\")))	// in place, with no questions; otherwise its own window asks
-				sArgs.Format(_T("/SILENT /SUPPRESSMSGBOXES /NOCANCEL /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /DIR=\"%s\"")
-					, (LPCTSTR)sProgramDir);
-			sText.Format(GetPegasoString(PS_UP_READY), (LPCTSTR)nv.tag);
+			// It is installed where this copy is, over it, keeping settings and downloads.
+			// Pegaso is started again by the installer itself (see tools/installer/pegaso.iss),
+			// which does it as the user, not with the rights it was given.
+			sArgs.Format(_T("/SILENT /SUPPRESSMSGBOXES /NOCANCEL /CLOSEAPPLICATIONS /DIR=\"%s\"")
+				, (LPCTSTR)sProgramDir);
+			sText.Format(GetPegasoString(bNeedsRights ? PS_UP_READY_ADMIN : PS_UP_READY), (LPCTSTR)nv.tag);
 			::MessageBox(hParent, sText, PEGASO_NAME, MB_OK | MB_ICONINFORMATION);
-			const HINSTANCE hRun = ::ShellExecute(NULL, NULL, nv.file, sArgs.IsEmpty() ? NULL : (LPCTSTR)sArgs, NULL, SW_SHOWNORMAL);
-			if ((INT_PTR)hRun <= 32) {
-				SetStage(UP_FAILED, _T("the installer could not be started"));
-				TellTheWindow();
+			SHELLEXECUTEINFO sei = {};
+			sei.cbSize = sizeof sei;
+			sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+			sei.hwnd = hParent;
+			sei.lpVerb = bNeedsRights ? _T("runas") : NULL;	// "runas": Windows asks before anything is run
+			sei.lpFile = nv.file;
+			sei.lpParameters = sArgs;
+			sei.nShow = SW_SHOWNORMAL;
+			if (!::ShellExecuteEx(&sei)) {
+				// The user said no to Windows, or there is nobody to say yes: what was
+				// downloaded stays on the disk and Pegaso goes on as it was.
+				const DWORD dwError = ::GetLastError();
+				if (dwError == ERROR_CANCELLED) {
+					SetStage(UP_READY);		// still there to be installed whenever they want
+					AddLogLine(true, _T("%s"), GetPegasoString(PS_UP_NORIGHTS));
+					::MessageBox(hParent, GetPegasoString(PS_UP_NORIGHTS), PEGASO_NAME, MB_OK | MB_ICONEXCLAMATION);
+				} else {
+					SetStage(UP_FAILED, _T("the installer could not be started"));
+					TellTheWindow();
+				}
 				break;
 			}
 			SetStage(UP_IDLE);

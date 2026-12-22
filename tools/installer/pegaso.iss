@@ -10,7 +10,7 @@
 ; Downloads\Pegaso), so removing or updating the program does not touch them.
 
 #define AppName "Pegaso"
-#define AppVersion "0.9.1"
+#define AppVersion "0.9.2"
 #define Release "..\..\srchybrid\x64\Release"
 
 [Setup]
@@ -146,3 +146,7 @@ Root: HKA; Subkey: "Software\Classes\Pegaso.torrent\shell\open\command"; ValueTy
 
 [Run]
 Filename: "{app}\Pegaso.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; A silent install is the automatic update of Pegaso, which closed itself to be replaced:
+; it is started again here. "runasoriginaluser" keeps it from taking on the administrator
+; rights the installer is given when Pegaso is installed for every user of the computer.
+Filename: "{app}\Pegaso.exe"; Flags: nowait runasoriginaluser skipifnotsilent

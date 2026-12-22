@@ -2,6 +2,18 @@
 
 Pegaso parte de eMule 0.72a (edición de la comunidad). El historial de eMule está en `changelog_full.txt`.
 
+## 0.9.2
+
+### Arrancar con muchas descargas
+- **El arranque ya no repasa las carpetas compartidas una vez por torrent.** Cada torrent que ya estaba completo al abrir el programa pedía un repaso entero de todas las carpetas compartidas y volvía a marcar uno a uno todos sus archivos como venidos de internet. Con muchas descargas, eso era buena parte de lo que Pegaso hacía antes de responder. Un torrent que ya estaba completo no ha bajado nada, así que ahora no pide nada; y los repasos que sí hacen falta se juntan en uno solo, poco después del último que se pida.
+- **«Comprobando los archivos que tiene» sólo cuando se comprueban de verdad.** Al cargarse, todos los torrents pasan por una mirada rápida a sus datos de reanudación que no lee ningún archivo; esa mirada salía en el registro y en la lista como si fuera la comprobación larga, y en cada arranque parecía que todo se estuviera releyendo.
+- **Un torrent que estaba completo se reconoce como tal al volver a abrir.** El mapa de piezas guardado se redondea a bytes enteros, y los bits sobrantes del final se contaban como piezas que faltaban: por eso la protección que impide volver a bajar a escondidas un archivo movido sólo funcionaba con los torrents cuyo número de piezas era múltiplo de ocho.
+
+### Actualizarse estando instalado para todos los usuarios
+- **La actualización automática funciona también ahí.** Instalado en `C:\Program Files` (la opción «para todos los usuarios»), Pegaso no puede escribir en su propia carpeta: lanzaba el instalador sin más, éste se negaba por falta de permisos y Pegaso ya se había cerrado, con lo que no se actualizaba nada. Ahora pide permiso de administrador a Windows antes de empezar y lo dice en el aviso.
+- **Si no das el permiso, no pasa nada.** Pegaso sigue abierto como estaba, lo descargado se guarda para el próximo intento y queda anotado en el registro.
+- **Pegaso vuelve a abrirse sin privilegios.** Lo reabre el propio instalador como tu usuario, para que no se quede corriendo con permisos de administrador después de una actualización.
+
 ## 0.9.1
 
 ### Archivos duplicados

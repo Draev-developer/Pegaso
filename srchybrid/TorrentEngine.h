@@ -60,6 +60,9 @@ struct STorrentStatus
 	ETorrentState state = TS_METADATA;
 	bool	finished = false;	// everything wanted is there (also true while paused)
 	bool	webSeeds = false;	// the torrent has web servers among its sources
+	// The engine reads every byte the torrent has. Not to be confused with the look at the
+	// resume data which every torrent goes through when it is loaded, which costs nothing.
+	bool	readingFiles = false;
 	int64_t	uploaded = 0;		// payload sent to others, all sessions
 	int		piecesDone = 0;
 	// Missing data as [start, end) ranges on a scale of 0..mapSize: the wanted pieces put

@@ -76,6 +76,11 @@ private:
 	void	SaveHidden() const;
 	std::map<std::string, int> m_play;		// torrents to be played when the beginning of that file is there
 	std::set<std::string> m_unfinished;		// seen downloading in this session: the ones which go to the folder of their type
+	// Going over the shared folders is not cheap, and several torrents finishing close
+	// together used to ask for one pass each. They ask here, and it is done once, shortly
+	// after the last of them.
+	void	ReloadSharedSoon();
+	DWORD	m_dwReloadShared;				// when that pass is due; 0 when none is wanted
 	// Finished torrents on their way to the folder of their type. A file may be in use for a
 	// moment (the antivirus, a player): the move is tried again a few times.
 	struct SMove

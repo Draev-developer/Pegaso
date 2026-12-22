@@ -481,11 +481,21 @@ bool CTorrentEngine::Start(const STorrentSettings &settings, std::wstring &error
 			// Was it complete when Pegaso was last closed? If the check which follows finds
 			// that it is not any more, something outside Pegaso took its files, and fetching
 			// them again is not for the program to decide on its own.
-			if ((atp.flags & lt::torrent_flags::seed_mode)
-				|| (!atp.have_pieces.empty() && atp.have_pieces.count() == atp.have_pieces.size()))
-			{
-				m->wasComplete.insert(Hex(atp.info_hashes.get_best()));
+			// The bitfield of the resume data is rounded up to whole bytes, and the bits past
+			// the last piece are never set: counting them in made this true only for torrents
+			// with a round number of pieces, that is, for hardly any.
+			bool bWasComplete = (atp.flags & lt::torrent_flags::seed_mode) != lt::torrent_flags_t{};
+			const int iPieces = atp.ti ? atp.ti->num_pieces() : 0;
+			if (!bWasComplete && iPieces > 0 && (int)atp.have_pieces.size() >= iPieces) {
+				bWasComplete = true;
+				for (int i = 0; i < iPieces; ++i)
+					if (!atp.have_pieces.get_bit(lt::piece_index_t{i})) {
+						bWasComplete = false;
+						break;
+					}
 			}
+			if (bWasComplete)
+				m->wasComplete.insert(Hex(atp.info_hashes.get_best()));
 			m->ses->async_add_torrent(std::move(atp));
 		} while (::FindNextFileW(hFind, &fd));
 		::FindClose(hFind);
@@ -906,6 +916,7 @@ std::vector<STorrentStatus> CTorrentEngine::GetStatus()
 				s.state = TS_DOWNLOADING;
 			}
 		s.finished = st.has_metadata && (st.is_finished || st.is_seeding);
+		s.readingFiles = (st.state == lt::torrent_status::checking_files);
 		s.uploaded = st.all_time_upload;
 		s.piecesDone = st.num_pieces;
 		// The piece map, for the progress bar. Not while the files are being checked: the

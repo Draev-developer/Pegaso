@@ -2,6 +2,18 @@
 
 Pegaso starts from eMule 0.72a (community edition). The history of eMule is in `changelog_full.txt`. · [Español](CHANGELOG.md)
 
+## 0.9.2
+
+### Starting with many downloads
+- **The start no longer goes over the shared folders once per torrent.** Every torrent which was already complete when the program opened asked for a whole pass over every shared folder and marked each of its files as coming from the Internet again. With many downloads that was the better part of what Pegaso did before it would answer. A torrent which was already complete has downloaded nothing, so it now asks for nothing; and the passes which are needed are gathered into one, shortly after the last one asked for.
+- **"Checking the files it has" only when they really are read.** On being loaded, every torrent goes through a quick look at its resume data which reads no file at all; that look showed up in the log and in the list as though it were the long check, and every start looked as if everything were being read again.
+- **A torrent which was complete is known to be so when Pegaso opens again.** The piece map which is saved is rounded up to whole bytes, and the spare bits at the end were counted as missing pieces: that is why the guard which keeps a moved file from being fetched again behind your back only worked for torrents whose number of pieces was a multiple of eight.
+
+### Updating itself when installed for every user
+- **The automatic update works there too.** Installed in `C:\Program Files` (the "for every user" choice), Pegaso cannot write in its own folder: it ran the installer all the same, the installer refused for want of rights, and Pegaso had already closed, so nothing was updated. It now asks Windows for administrator rights before starting, and says so in the message.
+- **If you do not give them, nothing happens.** Pegaso stays open as it was, what was downloaded is kept for the next try, and it is written down in the log.
+- **Pegaso opens again without those rights.** The installer itself opens it as you, so that it is not left running as an administrator after an update.
+
 ## 0.9.1
 
 ### Duplicate files

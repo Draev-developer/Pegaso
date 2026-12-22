@@ -61,6 +61,7 @@ CTorrentQueue::CTorrentQueue()
 	, m_dwLastReport()
 	, m_uDatarate()
 	, m_uUpDatarate()
+	, m_dwReloadShared()
 	, m_bStartTried()
 	, m_bNetPaused()
 {
@@ -302,6 +303,14 @@ namespace
 	}
 }
 
+// see TorrentQueue.h
+void CTorrentQueue::ReloadSharedSoon()
+{
+	m_dwReloadShared = ::GetTickCount() + 4000;
+	if (m_dwReloadShared == 0)
+		m_dwReloadShared = 1;	// 0 means that none is wanted; the tick count wraps round
+}
+
 void CTorrentQueue::LoadHidden()
 {
 	m_hidden.clear();
@@ -404,6 +413,16 @@ void CTorrentQueue::Process()
 		return;
 	m_dwLastPoll = dwNow;
 
+	// the pass over the shared folders the torrents asked for, once for all of them
+	if (m_dwReloadShared != 0 && (int)(dwNow - m_dwReloadShared) >= 0 && theApp.sharedfiles != NULL) {
+		if (theApp.sharedfiles->IsReloading())
+			ReloadSharedSoon();		// one is running: ask again once it is over
+		else {
+			m_dwReloadShared = 0;
+			theApp.sharedfiles->Reload();
+		}
+	}
+
 	// The download limit covers ed2k, web and torrents together: the torrents get what the
 	// others leave, but never less than a tenth.
 	int iDownLimit = LimitFromPrefs(thePrefs.GetMaxDownloadInBytesPerSec(true));
@@ -430,6 +449,14 @@ void CTorrentQueue::Process()
 			if (theHybrid.IsHelper(ev.id))	// not a download of its own, see HybridSwarm.h
 				break;
 			AddLogLine(true, _T("Torrent finished: %s"), ev.name.c_str());
+			// One which was already complete when Pegaso opened has been looked over, not
+			// downloaded: nothing of it is new on the disk. Marking every one of its files
+			// again and going over the shared folders once per torrent was the better part of
+			// what a program with many torrents did while it was starting.
+			if (m_engine.WasCompleteAtLoad(ev.id)) {
+				m_unfinished.erase(ev.id);
+				break;
+			}
 			// mark what was downloaded as coming from the Internet, like any other download
 			for (const STorrentFile &file : m_engine.GetFiles(ev.id))
 				if (file.wanted)
@@ -450,8 +477,8 @@ void CTorrentQueue::Process()
 					AddLogLine(false, _T("Torrent \"%s\" goes to %s"), ev.name.c_str(), (LPCTSTR)sFolder);
 					SMove move = {sFolder, ::GetTickCount() + 1500, 0, false};
 					m_moves[ev.id] = move;
-				} else if (theApp.sharedfiles != NULL)
-					theApp.sharedfiles->Reload();	// what landed in the incoming folder is offered on the ed2k and Kad networks as well
+				} else
+					ReloadSharedSoon();	// what landed in the incoming folder is offered on the ed2k and Kad networks as well
 			}
 			break;
 		case TE_MOVE_FAILED:
@@ -464,8 +491,7 @@ void CTorrentQueue::Process()
 					LogError(LOG_STATUSBAR, _T("Torrent \"%s\" stays where it is, its files could not be moved: %s"), ev.name.c_str(), ev.text.c_str());
 					if (it != m_moves.end())
 						m_moves.erase(it);
-					if (theApp.sharedfiles != NULL)
-						theApp.sharedfiles->Reload();
+					ReloadSharedSoon();
 				}
 			}
 			break;
@@ -480,7 +506,7 @@ void CTorrentQueue::Process()
 						theApp.sharedfiles->AddSingleSharedFile(sPath, true);
 				}
 				theApp.sharedfiles->Save();
-				theApp.sharedfiles->Reload();
+				ReloadSharedSoon();
 			}
 			break;
 		case TE_REMOVED:
@@ -507,7 +533,7 @@ void CTorrentQueue::Process()
 		// A check is not a download, and it is not free either: it reads everything the torrent
 		// has from the disk. It happens when a file of the torrent is not where, or not as, the
 		// engine left it - the usual reason being that something outside Pegaso touched it.
-		if (st.state == TS_CHECKING) {
+		if (st.state == TS_CHECKING && st.readingFiles) {
 			if (m_checking.insert(st.id).second)
 				AddLogLine(false, _T("Torrent \"%s\": its files are being checked against what the torrent says they should be; this reads them all and takes a while. It happens when a file was moved, replaced or written to outside Pegaso.")
 					, st.name.empty() ? CString(CStringA(st.id.c_str())).GetString() : st.name.c_str());

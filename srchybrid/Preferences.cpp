@@ -1567,6 +1567,7 @@ void CPreferences::SavePreferences()
 	ini.WriteInt(_T("UploadCapacityNew"), (int)maxGraphUploadRate);
 	ini.WriteInt(_T("DeadServerRetry"), m_uDeadServerRetries);
 	ini.WriteInt(_T("ServerKeepAliveTimeout"), m_dwServerKeepAliveTimeout);
+	ini.WriteBool(_T("PegasoKeepAliveDefault"), true);	// Pegaso: see where it is read
 	ini.WriteInt(_T("SplitterbarPosition"), splitterbarPosition);
 	ini.WriteInt(_T("SplitterbarPositionServer"), splitterbarPositionSvr);
 	ini.WriteInt(_T("SplitterbarPositionStat"), splitterbarPositionStat + 1);
@@ -2004,6 +2005,12 @@ void CPreferences::LoadPreferences()
 	if (m_uDeadServerRetries > MAX_SERVERFAILCOUNT)
 		m_uDeadServerRetries = MAX_SERVERFAILCOUNT;
 	m_dwServerKeepAliveTimeout = ini.GetInt(_T("ServerKeepAliveTimeout"), 0);
+	// Pegaso: a server closes a connection it hears nothing over, and eMule left this at
+	// zero, which sends nothing at all: the connection to the server was lost and made
+	// again every hour and a half, over and over. Profiles written before this existed get
+	// the Pegaso value once; what the user sets afterwards is kept.
+	if (!ini.GetBool(_T("PegasoKeepAliveDefault"), false))
+		m_dwServerKeepAliveTimeout = MIN2MS(20);
 	splitterbarPosition = ini.GetInt(_T("SplitterbarPosition"), 75);
 	if (splitterbarPosition < 9)
 		splitterbarPosition = 9;

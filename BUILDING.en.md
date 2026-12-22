@@ -85,6 +85,7 @@ python -I browser-extension\build.py           # packs the browser extension (be
 python -I tools\webtest\exttest.py           # the extension loaded in Edge and what the API does for it (Node 22 or later)
 python -I tools\webtest\createtest.py        # making torrents of your own files, and series of web downloads
 python -I tools\webtest\renametest.py        # renaming videos with the (simulated) databases and moving them while still shared
+python -I tools\webtest\dupestest.py         # duplicate files of the shared folders: the list, the marks and the deletion
 python -I tools\webtest\proxytest.py         # the proxy of the preferences carries everything (simulated SOCKS5 and HTTP proxies)
 python -I tools\webtest\privtest.py          # encrypted keys, version check, traces, web tied to the adapter, scheduler pause
 python    tools\webtest\privuitest.py        # the windows of the privacy options, with screenshots (needs Pillow)

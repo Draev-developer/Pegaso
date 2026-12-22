@@ -2,6 +2,24 @@
 
 Pegaso starts from eMule 0.72a (community edition). The history of eMule is in `changelog_full.txt`. · [Español](CHANGELOG.md)
 
+## 0.9.1
+
+### Duplicate files
+- **Tools → “Duplicate files…”.** Pegaso already knew when two files of the shared folders hold the same contents — they share an identifier, so only one of them is offered — but it wrote it down in passing in the log and there it stayed. Now there is a window which shows them grouped by contents: in each group, the copy Pegaso offers and the ones over, each with its folder and its size. At the top it says how many groups there are and how much space is freed if every group keeps one copy and no more.
+- **Marking and deleting.** “Mark the surplus copies” marks every one but the copy being offered; they can also be marked by hand, file by file. “Delete the marked ones” says how many files they are and how much space they free before anything is touched.
+- **Every group keeps at least one copy.** Mark all the files of a group and Pegaso refuses, naming it: the window is there to take surplus copies away, not to leave you without the file.
+- **The name does not count.** Two copies of the same video under different names come out in the same group, because what is compared is the contents, not what they are called.
+- **What is left goes on being shared.** Delete the copy Pegaso was offering and the one which survives takes its place in Shared files.
+- Deleted files go to the recycle bin unless you have `RemoveFilesToBin=0` in `preferences.ini`. “Search again” reads the shared folders once more, in case something was moved or copied meanwhile.
+- Pegaso looks inside the shared folders and nowhere else.
+
+### The server connection
+- **No more dropping every hour and a half.** eMule came with the “still here” notice off (`ServerKeepAliveTimeout` at zero), so the server closed the connection for silence and Pegaso had to log in again, over and over; the log showed the same drop at exact intervals. It now sends that notice every 20 minutes. A value of your own, if you had set one, is kept.
+
+### What was not to be seen
+- **The shared folders are not read twice at once.** If something asked for another pass while one was running, the first was left half done and started from zero; with many folders that meant reading them without a break. Now the pass under way finishes and the one which was asked for is done afterwards, once.
+- **The error log says where each box came from.** When a window keeps a Windows error inside it — the “The parameter is incorrect” which came up as soon as the program opened — Pegaso writes down in `Pegaso_Errors.log` which window, which message and, if it was a menu command, which one, besides the error itself.
+
 ## 0.9
 
 ### Updating itself, and knowing what went wrong

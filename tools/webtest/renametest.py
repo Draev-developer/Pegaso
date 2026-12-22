@@ -336,10 +336,14 @@ def main():
         check('eD2K: the files are shared under their new names with the same hash', same, sorted(after))
 
         # ---- the folders the videos were in
-        check('a folder of a torrent goes once its video is moved away', os.path.isfile(os.path.join(series_dir, 'Otra serie de prueba - 1x01.mkv'))
-              and not os.path.exists(pack), os.listdir(incoming))
+        # since 0.9 the folder of a torrent stays where it is: carrying its files into the
+        # configuration folder moved whole torrents across the disk, one file at a time
+        check('the video of a torrent is moved out of its folder', os.path.isfile(os.path.join(series_dir, 'Otra serie de prueba - 1x01.mkv'))
+              and not os.path.exists(os.path.join(pack, 'Otra.Serie.De.Prueba.S01E01.mkv')), os.listdir(incoming))
+        check('... and the folder stays, because the torrent still offers what is in it',
+              os.path.isdir(pack) and os.listdir(pack) == ['informacion.nfo'], os.listdir(pack) if os.path.isdir(pack) else 'gone')
         kept = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(w.RUN, 'config', 'torrents', 'files')) for f in fs]
-        check('... what the torrent still offers is kept for it elsewhere', [os.path.basename(k) for k in kept] == ['informacion.nfo'], kept)
+        check('... with nothing of it carried into the configuration folder', kept == [], kept)
         check('a folder left empty goes, and the empty one above it', os.path.isfile(os.path.join(series_dir, 'Tercera serie de prueba - 1x02.mkv'))
               and not os.path.exists(os.path.join(incoming, 'Carpeta suelta')), os.listdir(incoming))
         check('a folder with another video in it stays', os.path.isfile(os.path.join(series_dir, 'Cuarta serie de prueba - 1x03.mkv'))
@@ -377,7 +381,7 @@ def main():
         seeding = torrents()
         print('    torrent:', [(t['name'], t.get('complete')) for t in seeding])
         check('... and the torrents seed from the new places, out of the download list: nothing is downloaded again', seeding == [] and hidden_seeds() == 2
-              and not os.path.exists(seeded) and os.path.isfile(moved) and not os.path.exists(pack), (seeding, hidden_seeds()))
+              and not os.path.exists(seeded) and os.path.isfile(moved) and os.path.isdir(pack), (seeding, hidden_seeds()))
         check('still running', p.poll() is None)
     finally:
         if not w.close_gracefully(p, 60):

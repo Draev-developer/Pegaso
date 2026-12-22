@@ -2,6 +2,24 @@
 
 Pegaso parte de eMule 0.72a (edición de la comunidad). El historial de eMule está en `changelog_full.txt`.
 
+## 0.9.1
+
+### Archivos duplicados
+- **Herramientas → «Archivos duplicados…».** Pegaso ya sabía cuándo dos archivos de las carpetas compartidas tienen el mismo contenido —comparten identificador, así que solo ofrece uno—, pero lo anotaba de pasada en el registro y ahí se quedaba. Ahora hay una ventana que los enseña agrupados por contenido: en cada grupo, la copia que Pegaso ofrece y las que sobran, cada una con su carpeta y su tamaño. Arriba dice cuántos grupos hay y cuánto espacio se libera si cada grupo se queda con una sola copia.
+- **Marcar y borrar.** «Marcar las copias sobrantes» marca de golpe todas menos la que se ofrece; también se puede marcar a mano, archivo por archivo. «Borrar las marcadas» pregunta cuántos archivos son y cuánto espacio liberan antes de tocar nada.
+- **Cada grupo conserva al menos una copia.** Si marcas todos los archivos de un grupo, Pegaso se niega y dice cuál es: el apartado está para quitar copias de más, no para quedarse sin el archivo.
+- **El nombre no cuenta.** Dos copias del mismo vídeo con nombres distintos salen en el mismo grupo, porque lo que se compara es el contenido, no cómo se llame.
+- **Lo que queda se sigue compartiendo.** Si borras la copia que Pegaso estaba ofreciendo, la que sobrevive pasa a ocupar su sitio en Compartidos.
+- Los archivos borrados van a la papelera de reciclaje, salvo que tengas `RemoveFilesToBin=0` en `preferences.ini`. «Volver a buscar» recorre otra vez las carpetas compartidas, por si has movido o copiado algo mientras tanto.
+- Pegaso mira dentro de las carpetas compartidas y en ningún sitio más.
+
+### Conexión con el servidor
+- **Se acabó la caída cada hora y media.** eMule venía con el aviso de «sigo aquí» apagado (`ServerKeepAliveTimeout` a cero), así que el servidor cerraba la conexión por silencio y Pegaso tenía que volver a entrar una y otra vez; en el registro se veía la misma caída a intervalos clavados. Ahora manda ese aviso cada 20 minutos. Si ya habías puesto un valor tuyo, se respeta.
+
+### Lo que no se veía
+- **Las carpetas compartidas no se recorren dos veces a la vez.** Si algo pedía otro recorrido mientras uno estaba en marcha, el primero se quedaba a medias y empezaba de cero; con muchas carpetas eso era un recorrido continuo. Ahora el que está en marcha termina y el que faltaba se hace después, una sola vez.
+- **El registro de errores dice de dónde sale cada cuadro.** Cuando una ventana se queda dentro con un error de Windows —el «El parámetro no es correcto» que salía nada más abrir el programa—, Pegaso anota en `Pegaso_Errors.log` qué ventana, qué mensaje y, si fue una orden de menú, cuál, además del error.
+
 ## 0.9
 
 ### Actualizarse y saber qué ha fallado

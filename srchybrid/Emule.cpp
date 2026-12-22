@@ -687,6 +687,42 @@ int CemuleApp::DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt)
 	return CWinApp::DoMessageBox(lpszPrompt, nType, nIDPrompt);
 }
 
+// Pegaso: see Emule.h
+LRESULT CemuleApp::ProcessWndProcException(CException *e, const MSG *pMsg)
+{
+	if (e != NULL) {
+		CString sNote(_T("Exception in a window: "));
+		sNote += e->GetRuntimeClass()->m_lpszClassName;
+		// an OLE error carries its own code, which is what names the call behind it
+		if (e->IsKindOf(RUNTIME_CLASS(COleException)))
+			sNote.AppendFormat(_T(" 0x%08x"), (unsigned)static_cast<COleException*>(e)->m_sc);
+		TCHAR szError[MAX_PATH + 256];
+		if (e->GetErrorMessage(szError, _countof(szError), NULL)) {
+			szError[_countof(szError) - 1] = _T('\0');
+			CString sText(szError);
+			sText.Replace(_T("\r\n"), _T(" "));
+			sText.Replace(_T("\n"), _T(" "));
+			sText.Trim();
+			if (!sText.IsEmpty())
+				sNote.AppendFormat(_T(" - %s"), (LPCTSTR)sText);
+		}
+		if (pMsg != NULL) {
+			TCHAR szClass[64];
+			if (pMsg->hwnd == NULL || ::GetClassName(pMsg->hwnd, szClass, _countof(szClass)) == 0)
+				szClass[0] = _T('\0');
+			sNote.AppendFormat(_T(" (message 0x%04x"), (unsigned)pMsg->message);
+			if (szClass[0] != _T('\0'))
+				sNote.AppendFormat(_T(" in \"%s\""), szClass);
+			// which menu entry or button it was, when the exception came out of a command
+			if (pMsg->message == WM_COMMAND)
+				sNote.AppendFormat(_T(", command %u"), (unsigned)LOWORD(pMsg->wParam));
+			sNote += _T(')');
+		}
+		PegasoLogProblem(sNote);
+	}
+	return CWinApp::ProcessWndProcException(e, pMsg);
+}
+
 int CemuleApp::ExitInstance()
 {
 	AddDebugLogLine(DLP_VERYLOW, _T("%hs"), __FUNCTION__);

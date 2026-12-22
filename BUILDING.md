@@ -84,6 +84,7 @@ python -I browser-extension\build.py           # empaqueta la extensión del nav
 python -I tools\webtest\exttest.py           # la extensión cargada en Edge y lo que la API hace por ella (Node 22 o posterior)
 python -I tools\webtest\createtest.py        # crear torrents de archivos propios y descargas web en serie
 python -I tools\webtest\renametest.py        # renombrar vídeos con las bases de datos (simuladas) y moverlos sin dejar de compartir
+python -I tools\webtest\dupestest.py         # archivos duplicados de las carpetas compartidas: lista, marcas y borrado
 python -I tools\webtest\proxytest.py         # el proxy de las preferencias lo lleva todo (proxies SOCKS5 y HTTP simulados)
 python -I tools\webtest\privtest.py          # claves cifradas, aviso de versión, rastro, web atada al adaptador, pausa del programador
 python    tools\webtest\privuitest.py        # las ventanas de las opciones de privacidad, con capturas (necesita Pillow)

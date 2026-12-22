@@ -1,5 +1,5 @@
-﻿Pegaso 0.9
-==========
+﻿Pegaso 0.9.1
+============
 
 Pegaso descarga de las redes eMule (servidores ed2k y Kad), de BitTorrent y de
 la web (HTTP y HTTPS) desde una sola lista de descargas.
@@ -28,6 +28,8 @@ Primeros pasos
     en el proyecto y, con tu permiso, la instala.
   - Herramientas > Abrir el registro de errores: lo que Pegaso ha anotado
     cuando algo ha fallado (logs\Pegaso_Errors.log).
+  - Herramientas > Archivos duplicados: los archivos de las carpetas
+    compartidas con el mismo contenido, para borrar las copias que sobran.
 
 Quien comparte contigo ve tu dirección IP, salvo que uses una VPN o un proxy.
 
@@ -58,6 +60,8 @@ First steps
     your leave, installs it.
   - Tools > Open the error log: what Pegaso wrote down when something went
     wrong (logs\Pegaso_Errors.log).
+  - Tools > Duplicate files: the files of the shared folders which hold the
+    same contents, to delete the copies over.
 
 Those you share with see your IP address, unless you use a VPN or a proxy.
 

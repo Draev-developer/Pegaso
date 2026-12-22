@@ -28,6 +28,19 @@ class CServer;
 class CCollection;
 typedef CMap<CCKey, const CCKey&, CKnownFile*, CKnownFile*> CKnownFilesMap;
 
+// Pegaso: two files with the same contents kept in different places. eMule wrote a line in
+// the log and shared one of the two; they are gathered here as well, so that the user can
+// be shown which copies are taking up disc space and pick the ones to delete. See
+// PegasoDupes.h.
+struct SPegasoDuplicate
+{
+	CString	sShared;	// the copy which is shared
+	CString	sOther;		// the copy which is not, because its contents are shared already
+	uint64	uSize;
+	uchar	aucHash[16];
+};
+typedef CArray<SPegasoDuplicate, const SPegasoDuplicate&> CPegasoDuplicateArray;
+
 struct UnknownFile_Struct
 {
 	CString strName;
@@ -106,6 +119,14 @@ public:
 	static uint8 GetRealPrio(uint8 in)				{ return (in < 4) ? in + 1 : 0; }
 	void	ResetPseudoDirNames()					{ m_mapPseudoDirNames.RemoveAll(); }
 
+	// Pegaso: the duplicates seen in the last pass over the shared folders. Copied out under
+	// the lock, because they are written while a pass runs, partly from the hashing thread.
+	void	GetDuplicates(CPegasoDuplicateArray &raOut) const;
+	INT_PTR	GetDuplicateCount() const;
+	// A copy is not there any more (the user deleted it): it is no longer a duplicate.
+	void	ForgetDuplicate(const CString &sPath);
+	bool	IsReloading() const						{ return m_bReloading; }
+
 protected:
 	bool	AddFile(CKnownFile *pFile);
 	void	AddFilesFromDirectory(const CString &rstrDirectory);
@@ -121,6 +142,8 @@ protected:
 
 private:
 	void	AddDirectory(const CString &strDir, CStringList &dirlist);
+	// Pegaso: writes down a file whose contents are shared from somewhere else already
+	void	NoteDuplicate(const CKnownFile *pShared, const CString &sOther);
 
 	CKnownFilesMap m_Files_map;
 	CMap<CSKey, const CSKey&, bool, bool>		 m_UnsharedFiles_map;
@@ -143,6 +166,11 @@ private:
 	DWORD	m_lastPublishED2K;
 	bool	m_lastPublishED2KFlag;
 	bool	bHaveSingleSharedFiles;
+	// Pegaso: see Reload() and GetDuplicates()
+	CPegasoDuplicateArray m_aDuplicates;
+	mutable CCriticalSection m_mutDuplicates;
+	bool	m_bReloading;
+	bool	m_bReloadAgain;
 };
 
 class CAddFileThread : public CWinThread

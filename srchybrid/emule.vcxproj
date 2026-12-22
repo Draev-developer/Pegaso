@@ -441,6 +441,7 @@
     <ClCompile Include="PegasoBridge.cpp" />
     <ClCompile Include="PegasoVideo.cpp" />
     <ClCompile Include="PegasoPrivacy.cpp" />
+    <ClCompile Include="PegasoDupes.cpp" />
     <ClCompile Include="PegasoTorrentCreate.cpp" />
     <ClCompile Include="Version.cpp" />
     <ClCompile Include="WebServer.cpp" />
@@ -753,6 +754,7 @@
     <ClInclude Include="PegasoBridge.h" />
     <ClInclude Include="PegasoVideo.h" />
     <ClInclude Include="PegasoPrivacy.h" />
+    <ClInclude Include="PegasoDupes.h" />
     <ClInclude Include="PegasoTorrentCreate.h" />
     <ClInclude Include="UserMsgs.h" />
     <ClInclude Include="Version.h" />

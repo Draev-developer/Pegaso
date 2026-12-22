@@ -111,5 +111,5 @@ Uninstalling keeps the configuration folder; delete it by hand if you want nothi
 The installer is not digitally signed, so Windows may warn when you open it. Each release publishes the SHA-256 fingerprint of its installer on the releases page; to check it:
 
 ```
-certutil -hashfile Pegaso-0.9-setup.exe SHA256
+certutil -hashfile Pegaso-0.9.1-setup.exe SHA256
 ```

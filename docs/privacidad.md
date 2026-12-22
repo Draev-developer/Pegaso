@@ -111,5 +111,5 @@ Al desinstalar, la carpeta de configuración se conserva; bórrala a mano si qui
 El instalador no está firmado digitalmente, así que Windows puede avisar al abrirlo. Cada versión publica la huella SHA-256 de su instalador en la página de versiones; para comprobarla:
 
 ```
-certutil -hashfile Pegaso-0.9-setup.exe SHA256
+certutil -hashfile Pegaso-0.9.1-setup.exe SHA256
 ```

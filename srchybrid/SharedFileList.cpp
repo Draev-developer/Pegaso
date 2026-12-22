@@ -485,6 +485,8 @@ CSharedFileList::CSharedFileList(CServerConnect *in_server)
 	, m_lastPublishED2K()
 	, m_lastPublishED2KFlag(true)
 	, bHaveSingleSharedFiles()
+	, m_bReloading()
+	, m_bReloadAgain()
 {
 	m_Files_map.InitHashTable(1031);
 	m_keywords = new CPublishKeywordList;
@@ -688,8 +690,10 @@ bool CSharedFileList::AddFile(CKnownFile *pFile)
 	if (m_Files_map.Lookup(key, pFileInMap)) {
 		TRACE(_T("%hs: File already in shared file list: %s \"%s\" \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(pFileInMap->GetFileHash()), (LPCTSTR)pFileInMap->GetFileName(), (LPCTSTR)pFileInMap->GetFilePath());
 		TRACE(_T("%hs: File to add:                      %s \"%s\" \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(pFile->GetFileHash()), (LPCTSTR)pFile->GetFileName(), (LPCTSTR)pFile->GetFilePath());
-		if (!pFileInMap->IsKindOf(RUNTIME_CLASS(CPartFile)) || theApp.downloadqueue->IsPartFile(pFileInMap))
+		if (!pFileInMap->IsKindOf(RUNTIME_CLASS(CPartFile)) || theApp.downloadqueue->IsPartFile(pFileInMap)) {
 			LogWarning(GetResString(IDS_ERR_DUPL_FILES), (LPCTSTR)pFileInMap->GetFilePath(), (LPCTSTR)pFile->GetFilePath());
+			NoteDuplicate(pFileInMap, pFile->GetFilePath());	// Pegaso
+		}
 		return false;
 	}
 	m_UnsharedFiles_map.RemoveKey(CSKey(pFile->GetFileHash()));
@@ -755,6 +759,7 @@ void CSharedFileList::FileHashingFinished(CKnownFile *file)
 		TRACE(_T("%hs: File already in shared file list: %s \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(found_file->GetFileHash()), (LPCTSTR)found_file->GetFilePath());
 		TRACE(_T("%hs: File to add:                      %s \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(file->GetFileHash()), (LPCTSTR)file->GetFilePath());
 		LogWarning(GetResString(IDS_ERR_DUPL_FILES), (LPCTSTR)found_file->GetFilePath(), (LPCTSTR)file->GetFilePath());
+		NoteDuplicate(found_file, file->GetFilePath());	// Pegaso
 
 		RemoveFromHashing(file);
 		if (!IsFilePtrInList(file) && !theApp.knownfiles->IsFilePtrInList(file))
@@ -783,16 +788,78 @@ bool CSharedFileList::RemoveFile(CKnownFile *pFile, bool bDeleted)
 
 void CSharedFileList::Reload()
 {
-	ClearVolumeInfoCache();
-	m_mapPseudoDirNames.RemoveAll();
-	m_keywords->RemoveAllKeywordReferences();
-	while (!waitingforhash_list.IsEmpty()) // delete all files which are waiting to get hashed, will be re-added if still shared below
-		delete waitingforhash_list.RemoveHead();
-	bHaveSingleSharedFiles = false;
-	FindSharedFiles();
-	m_keywords->PurgeUnreferencedKeywords();
-	if (output)
-		output->ReloadFileList();
+	// Pegaso: a pass over the shared folders takes minutes when many folders with many
+	// files are shared, and messages are handled while it runs. A second call used to start
+	// over in the middle of the first one, throwing away the work done so far and saying
+	// everything twice in the log. The call which arrives meanwhile is not dropped: it is
+	// answered with one more pass once this one has finished.
+	if (m_bReloading) {
+		m_bReloadAgain = true;
+		return;
+	}
+	m_bReloading = true;
+	try {
+		do {
+			m_bReloadAgain = false;
+			ClearVolumeInfoCache();
+			m_mapPseudoDirNames.RemoveAll();
+			m_keywords->RemoveAllKeywordReferences();
+			{	// Pegaso: what the pass about to run finds replaces what the last one did
+				CSingleLock lock(&m_mutDuplicates, TRUE);
+				m_aDuplicates.RemoveAll();
+			}
+			while (!waitingforhash_list.IsEmpty()) // delete all files which are waiting to get hashed, will be re-added if still shared below
+				delete waitingforhash_list.RemoveHead();
+			bHaveSingleSharedFiles = false;
+			FindSharedFiles();
+			m_keywords->PurgeUnreferencedKeywords();
+			if (output)
+				output->ReloadFileList();
+		} while (m_bReloadAgain);
+	} catch (...) {
+		m_bReloading = false;
+		throw;
+	}
+	m_bReloading = false;
+}
+
+// Pegaso: see SharedFileList.h
+void CSharedFileList::NoteDuplicate(const CKnownFile *pShared, const CString &sOther)
+{
+	if (pShared == NULL || sOther.IsEmpty())
+		return;
+	SPegasoDuplicate dup;
+	dup.sShared = pShared->GetFilePath();
+	dup.sOther = sOther;
+	dup.uSize = pShared->GetFileSize();
+	md4cpy(dup.aucHash, pShared->GetFileHash());
+	if (dup.sShared.CompareNoCase(dup.sOther) == 0)
+		return;	// the same file in the same place, shared twice: nothing to delete
+	CSingleLock lock(&m_mutDuplicates, TRUE);
+	for (INT_PTR i = m_aDuplicates.GetCount(); --i >= 0;)
+		if (m_aDuplicates[i].sOther.CompareNoCase(dup.sOther) == 0)
+			return;	// already written down in this pass
+	m_aDuplicates.Add(dup);
+}
+
+void CSharedFileList::GetDuplicates(CPegasoDuplicateArray &raOut) const
+{
+	CSingleLock lock(&m_mutDuplicates, TRUE);
+	raOut.Copy(m_aDuplicates);
+}
+
+INT_PTR CSharedFileList::GetDuplicateCount() const
+{
+	CSingleLock lock(&m_mutDuplicates, TRUE);
+	return m_aDuplicates.GetCount();
+}
+
+void CSharedFileList::ForgetDuplicate(const CString &sPath)
+{
+	CSingleLock lock(&m_mutDuplicates, TRUE);
+	for (INT_PTR i = m_aDuplicates.GetCount(); --i >= 0;)
+		if (m_aDuplicates[i].sOther.CompareNoCase(sPath) == 0 || m_aDuplicates[i].sShared.CompareNoCase(sPath) == 0)
+			m_aDuplicates.RemoveAt(i);
 }
 
 void CSharedFileList::SetOutputCtrl(CSharedFilesCtrl *in_ctrl)
@@ -1563,8 +1630,10 @@ void CSharedFileList::CheckAndAddSingleFile(const CFileFind &ff)
 			TRACE(_T("%hs: File already in shared file list: %s \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(pFileInMap->GetFileHash()), (LPCTSTR)pFileInMap->GetFilePath());
 			TRACE(_T("%hs: File to add:                      %s \"%s\"\n"), __FUNCTION__, (LPCTSTR)md4str(toadd->GetFileHash()), (LPCTSTR)strFoundFilePath);
 			if (!pFileInMap->IsKindOf(RUNTIME_CLASS(CPartFile)) || theApp.downloadqueue->IsPartFile(pFileInMap)) {
-				if (strFoundFilePath.CompareNoCase(pFileInMap->GetFilePath()) != 0) //is it actually really the same file in the same place we already share? if so don't bother too much
+				if (strFoundFilePath.CompareNoCase(pFileInMap->GetFilePath()) != 0) { //is it actually really the same file in the same place we already share? if so don't bother too much
 					LogWarning(GetResString(IDS_ERR_DUPL_FILES), (LPCTSTR)pFileInMap->GetFilePath(), (LPCTSTR)strFoundFilePath);
+					NoteDuplicate(pFileInMap, strFoundFilePath);	// Pegaso
+				}
 				else
 					DebugLog(_T("File shared twice, might have been a single shared file before - %s"), (LPCTSTR)pFileInMap->GetFilePath());
 			}

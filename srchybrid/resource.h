@@ -2538,6 +2538,13 @@
 #define IDC_RT_TEXT                     5061
 #define IDC_RT_OTHERS                   5062
 #define IDC_RT_HINT                     5063
+#define IDD_PEGASO_DUPES                5212
+#define IDC_DU_HINT                     5213
+#define IDC_DU_LIST                     5214
+#define IDC_DU_INFO                     5215
+#define IDC_DU_MARK                     5216
+#define IDC_DU_DELETE                   5217
+#define IDC_DU_RESCAN                   5218
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS

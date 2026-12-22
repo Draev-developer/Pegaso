@@ -130,6 +130,10 @@ public:
 	// Pegaso: every message box of the program goes through here. Its text is written down in
 	// the error log before it is shown, so that it can still be read once it is gone.
 	virtual int	DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt);
+	// Pegaso: MFC answers an exception which escapes a window with a box holding nothing
+	// but the text of the error, which says neither what was being done nor where. What is
+	// known about it is written down in the error log, so that the cause can be found.
+	LRESULT		ProcessWndProcException(CException *e, const MSG *pMsg) override;
 
 	// ed2k link functions
 	void		AddEd2kLinksToDownload(const CString &strLinks, int cat);

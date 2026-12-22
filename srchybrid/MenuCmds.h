@@ -86,6 +86,7 @@
 #define MP_PEGASO_UPDATE		11000	// Pegaso: look for a new version of the program
 #define MP_PEGASO_UPDATE_DONE	11001	// Pegaso: the check or the download has something to say
 #define MP_PEGASO_ERRLOG		11002	// Pegaso: open the error log
+#define MP_PEGASO_DUPES			11003	// Pegaso: the duplicate files of the shared folders
 #define	MP_HM_IPFILTER			10245
 #define	MP_WEBSVC_EDIT			10246
 #define	MP_HM_DIRECT_DOWNLOAD	10247

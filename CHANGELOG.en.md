@@ -4,6 +4,9 @@ Pegaso starts from eMule 0.72a (community edition). The history of eMule is in `
 
 ## 0.9.2
 
+### Adding a torrent
+- **The `.torrent` is no longer left lying about.** When you hand Pegaso a `.torrent` file it reads the whole of it, and the download does not need it any more: as soon as it is in the list, Pegaso takes it out of the folder you saved it in and sends it to the recycle bin, where you can take it back (with `RemoveFilesToBin=0` in `preferences.ini` it is deleted without going through it). It is written down in the log, whether it was taken away or could not be. What is taken away is the file you hand over yourself, from the command line, by dragging it into the window or by pasting its path in "Add link": a magnet link has no file to take away, a torrent you made yourself with Tools → "Create torrent" is not touched, and those of a watched folder go on moving to its "added" subfolder as before. To keep them all, put `TorrentDeleteAdded=0` in `preferences.ini`.
+
 ### Starting with many downloads
 - **The start no longer goes over the shared folders once per torrent.** Every torrent which was already complete when the program opened asked for a whole pass over every shared folder and marked each of its files as coming from the Internet again. With many downloads that was the better part of what Pegaso did before it would answer. A torrent which was already complete has downloaded nothing, so it now asks for nothing; and the passes which are needed are gathered into one, shortly after the last one asked for.
 - **"Checking the files it has" only when they really are read.** On being loaded, every torrent goes through a quick look at its resume data which reads no file at all; that look showed up in the log and in the list as though it were the long check, and every start looked as if everything were being read again.
@@ -13,6 +16,9 @@ Pegaso starts from eMule 0.72a (community edition). The history of eMule is in `
 - **The automatic update works there too.** Installed in `C:\Program Files` (the "for every user" choice), Pegaso cannot write in its own folder: it ran the installer all the same, the installer refused for want of rights, and Pegaso had already closed, so nothing was updated. It now asks Windows for administrator rights before starting, and says so in the message.
 - **If you do not give them, nothing happens.** Pegaso stays open as it was, what was downloaded is kept for the next try, and it is written down in the log.
 - **Pegaso opens again without those rights.** The installer itself opens it as you, so that it is not left running as an administrator after an update.
+
+### What was not to be seen
+- **The error log says which control brings the box up.** The "The parameter is incorrect" which shows up in a dialog comes with a notification from a control, and until now only the number of the message was written down. `Pegaso_Errors.log` now says which control the notification comes from, what class it is, which notification it was, and what the window is called.
 
 ## 0.9.1
 

@@ -716,6 +716,22 @@ LRESULT CemuleApp::ProcessWndProcException(CException *e, const MSG *pMsg)
 			// which menu entry or button it was, when the exception came out of a command
 			if (pMsg->message == WM_COMMAND)
 				sNote.AppendFormat(_T(", command %u"), (unsigned)LOWORD(pMsg->wParam));
+			// which control spoke, when it came out of a notification: the class of a window
+			// says little when every dialog of eMule is called "#32770".
+			else if (pMsg->message == WM_NOTIFY && pMsg->lParam != 0) {
+				const NMHDR *pHdr = reinterpret_cast<const NMHDR*>(pMsg->lParam);
+				TCHAR szFrom[64];
+				if (pHdr->hwndFrom == NULL || ::GetClassName(pHdr->hwndFrom, szFrom, _countof(szFrom)) == 0)
+					szFrom[0] = _T('\0');
+				sNote.AppendFormat(_T(", notification %d from control %u")
+					, (int)pHdr->code, (unsigned)pHdr->idFrom);
+				if (szFrom[0] != _T('\0'))
+					sNote.AppendFormat(_T(" of class \"%s\""), szFrom);
+			}
+			// the title, which tells one dialog from another
+			TCHAR szTitle[128];
+			if (pMsg->hwnd != NULL && ::GetWindowText(pMsg->hwnd, szTitle, _countof(szTitle)) > 0)
+				sNote.AppendFormat(_T(", window titled \"%s\""), szTitle);
 			sNote += _T(')');
 		}
 		PegasoLogProblem(sNote);

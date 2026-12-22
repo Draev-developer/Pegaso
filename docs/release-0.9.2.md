@@ -9,6 +9,7 @@ Pegaso es el cliente P2P libre para Windows que descarga de las redes eMule (eD2
 
 ## Qué cambia
 
+- **El `.torrent` se quita solo.** Una vez la descarga está en la lista, el archivo `.torrent` que le pasaste ya no hace falta: Pegaso lo saca de la carpeta donde lo guardaste y lo manda a la papelera de reciclaje. Los torrents que creas tú no se tocan, y con `TorrentDeleteAdded=0` en `preferences.ini` se conservan todos.
 - **Arranque mucho más corto con muchas descargas.** Cada torrent que ya estaba completo hacía que Pegaso repasara entero su lista de carpetas compartidas y volviera a marcar todos sus archivos. Un torrent que no ha bajado nada ya no pide nada, y los repasos que hacen falta se hacen una sola vez.
 - **«Comprobando los archivos que tiene» sólo cuando se leen de verdad.** La mirada rápida a los datos de reanudación por la que pasan todos los torrentes al cargarse salía como si fuera la comprobación larga.
 - **Un torrent completo se reconoce como completo al volver a abrir**, con lo que la protección que impide volver a bajar a escondidas lo que moviste funciona ya en todos los torrents y no sólo en algunos.
@@ -20,6 +21,7 @@ La lista completa está en [CHANGELOG.md](https://github.com/Draev-developer/Peg
 
 ## English
 
+- **The `.torrent` takes itself away.** Once the download is in the list the `.torrent` file you handed over is not needed: Pegaso takes it out of the folder you saved it in and sends it to the recycle bin. Torrents you make yourself are not touched, and `TorrentDeleteAdded=0` in `preferences.ini` keeps them all.
 - **A much shorter start with many downloads.** Every torrent which was already complete made Pegaso go over its whole list of shared folders and mark all of its files again. A torrent which has downloaded nothing now asks for nothing, and the passes which are needed are done once.
 - **"Checking the files it has" only when they really are read.** The quick look at the resume data which every torrent goes through on being loaded showed up as though it were the long check.
 - **A complete torrent is known to be complete when Pegaso opens again**, so the guard which keeps what you moved from being fetched again behind your back now works for every torrent and not only for some.

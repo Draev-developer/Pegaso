@@ -31,7 +31,11 @@ public:
 	// Magnet link with a BitTorrent hash, or the path of a .torrent file.
 	static bool IsTorrentLink(const CString &sLink);
 	// Returns false if the link is not a torrent at all; errors are logged.
-	bool	AddLink(const CString &sLink);
+	// bUserFile: the path is a .torrent of the user's own, handed over from the command
+	// line, from Explorer or typed in, and it is theirs to be taken away once it is in the
+	// list. False for the copies Pegaso writes for itself and for the watched folder, which
+	// moves what it took to "added" by itself.
+	bool	AddLink(const CString &sLink, bool bUserFile = false);
 
 	void	Process();									// called from CDownloadQueue::Process()
 	uint32	GetDatarate() const							{ return m_uDatarate; }	// download, bytes per second

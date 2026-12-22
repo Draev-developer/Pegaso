@@ -41,6 +41,10 @@ SaveLogToDisk=1
 SaveDebugToDisk=1
 DownloadCapacity=1000000
 MaxDownload=-1
+; Pegaso takes the .torrent away once its download is in the list. The tests hand the
+; same files over and over, so here they are left where they are. deltorrenttest.py is
+; the one which looks at what Pegaso does of its own accord.
+TorrentDeleteAdded=0
 """
 
 

@@ -1349,7 +1349,7 @@ void CemuleDlg::ProcessED2KLink(LPCWSTR pszData)
 {
 	// Pegaso: torrents (magnet links, .torrent files) and web addresses arrive the same way
 	// as ed2k links (command line, other instance)
-	if (theTorrents.AddLink(CString(pszData)))
+	if (theTorrents.AddLink(CString(pszData), true))	// a .torrent of theirs: it is taken away once added
 		return;
 	if (CWebDownloadQueue::IsWebUrl(CString(pszData))) {
 		theWebDownloads.AddUrl(CString(pszData), searchwnd->GetSelectedCat());

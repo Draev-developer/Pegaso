@@ -19,7 +19,8 @@ Primeros pasos
 --------------
   - Pulsa "Conectar": Pegaso entra en un servidor eMule y en la red Kad.
   - Pega un enlace ed2k, un enlace magnet, un archivo .torrent o una dirección
-    web para empezar una descarga.
+    web para empezar una descarga. El .torrent que le pases va a la papelera
+    de reciclaje en cuanto su descarga está en la lista.
   - Preferencias > Web y BitTorrent: puerto de BitTorrent, conexiones por
     descarga web, protección VPN y privacidad.
   - Herramientas > Comprobar mi conexión: por dónde sale cada protocolo
@@ -51,7 +52,8 @@ First steps
 -----------
   - Press "Connect": Pegaso joins an eMule server and the Kad network.
   - Paste an ed2k link, a magnet link, a .torrent file or a web address to
-    start a download.
+    start a download. A .torrent file you hand over goes to the recycle bin
+    once its download is in the list.
   - Preferences > Web and BitTorrent: BitTorrent port, connections per web
     download, VPN protection and privacy.
   - Tools > Check my connection: which way each protocol leaves (proxy, VPN

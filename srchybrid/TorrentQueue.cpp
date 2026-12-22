@@ -249,7 +249,7 @@ bool CTorrentQueue::IsTorrentLink(const CString &sLink)
 	return s.GetLength() > 8 && s.Right(8).CompareNoCase(_T(".torrent")) == 0 && s.Find(_T("://")) < 0;
 }
 
-bool CTorrentQueue::AddLink(const CString &sLink)
+bool CTorrentQueue::AddLink(const CString &sLink, bool bUserFile)
 {
 	if (!IsTorrentLink(sLink))
 		return false;
@@ -260,12 +260,24 @@ bool CTorrentQueue::AddLink(const CString &sLink)
 
 	std::wstring error;
 	bool bOk;
-	if (_tcsnicmp(s, _T("magnet:?"), 8) == 0)
+	const bool bFile = (_tcsnicmp(s, _T("magnet:?"), 8) != 0);
+	if (!bFile)
 		bOk = m_engine.AddMagnet(std::string(CStringA(s)), error);
 	else
 		bOk = m_engine.AddTorrentFile(std::wstring((LPCTSTR)s), error);
 	if (!bOk)
 		LogError(LOG_STATUSBAR, _T("Torrent not added: %s"), error.c_str());
+	else if (bFile && bUserFile && theApp.GetProfileInt(_T("eMule"), _T("TorrentDeleteAdded"), 1) != 0) {
+		// The .torrent has been read whole and the download does not need it any more: what
+		// the user handed over is not left behind in the folder they took it from. It goes
+		// to the recycle bin, where they can take it back (Preferences: RemoveFilesToBin).
+		// A torrent made by Pegaso itself is not touched: that one is seeded without
+		// passing through here. TorrentDeleteAdded=0 in preferences.ini leaves them all.
+		if (::PathFileExists(s) && ShellDeleteFile(s))
+			AddLogLine(false, _T("The torrent file is in the download list, so it has been removed: %s"), (LPCTSTR)s);
+		else if (::PathFileExists(s))
+			AddLogLine(false, _T("The torrent file could not be removed, it is left where it was: %s"), (LPCTSTR)s);
+	}
 	return true;
 }
 

@@ -376,7 +376,7 @@ bool PegasoAddLink(const CString &sText, int cat, CString &sWhy)
 	switch (kind) {
 	case PLK_MAGNET_TORRENT:
 	case PLK_TORRENT_FILE:
-		if (theTorrents.AddLink(sLink))
+		if (theTorrents.AddLink(sLink, kind == PLK_TORRENT_FILE))
 			return true;
 		sWhy = GetPegasoString(PS_LK_MAGNET_BTIH);
 		return false;
